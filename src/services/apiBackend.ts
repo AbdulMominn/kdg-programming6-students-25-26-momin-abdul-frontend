@@ -49,5 +49,21 @@ export async function markDishBackInStock(restaurantId: string, dishId: string) 
     await axios.put(`${BACKEND_URL}/owner/restaurant/${restaurantId}/dishes/${dishId}/back-in-stock`);
 }
 
+export async function manuallyOpenRestaurant(restaurantId: string) {
+    await axios.put(`${BACKEND_URL}/owner/restaurant/${restaurantId}/manual-open`);
+}
 
+export async function manuallyCloseRestaurant(restaurantId: string) {
+    await axios.put(`${BACKEND_URL}/owner/restaurant/${restaurantId}/manual-close`);
+}
+
+export async function checkRestaurantOpen(restaurantId: string): Promise<boolean> {
+    const res = await axios.put<boolean>(`${BACKEND_URL}/owner/restaurant/${restaurantId}/check-open`);
+    return res.data;
+}
+
+export async function editDish(restaurantId: string, dishId: string, updatedDish: any) {
+    const res = await axios.put(`${BACKEND_URL}/owner/restaurant/${restaurantId}/dishes/${dishId}/edit`, updatedDish);
+    return res.data;
+}
 

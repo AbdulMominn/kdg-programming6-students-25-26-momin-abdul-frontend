@@ -12,7 +12,7 @@ const keycloakConfig = {
     clientId: import.meta.env.VITE_KC_CLIENT_ID,
 }
 
-const keycloak: Keycloak = new Keycloak(keycloakConfig)
+export const keycloak: Keycloak = new Keycloak(keycloakConfig)
 
 export default function SecurityContextProvider({children}: PropsWithChildren) {
     const [loggedInUser, setLoggedInUser] = useState<User | undefined>(undefined)

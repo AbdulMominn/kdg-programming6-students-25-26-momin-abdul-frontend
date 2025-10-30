@@ -6,6 +6,10 @@ import {BrowserRouter, Navigate, Route, Routes} from "react-router"
 import PublicPage from "./pages/publicPage.tsx";
 import CustomerPage from "./pages/customerPage";
 import OwnerRestaurant from "./pages/OwnerRestaurant.tsx";
+import RestaurantDetail from "./pages/RestaurantDetail";
+import AddDishForm from "./pages/AddDishForm";
+import EditDish from "./components/EditDish.tsx";
+import CustomerRestaurantDetail from "./pages/CustomerRestaurantDetail.tsx";
 
 const queryClient = new QueryClient()
 
@@ -20,6 +24,12 @@ function App() {
                         <Route path="/customer" element={<CustomerPage />} />
                         <Route path="/owner/restaurant" element={<RouteGuard> <OwnerRestaurant /></RouteGuard>} />
                         <Route path="/" element={<Navigate to="/publicpage"/>}/>
+                        <Route path="/owner/restaurant/:id" element={<RestaurantDetail />} />
+                        <Route path="/owner/restaurant/:id/add-dish" element={<AddDishForm />} />
+                        <Route path="/owner/restaurant/:id/edit-dish/:dishId" element={<EditDish />} />
+                        <Route path="/customer/restaurant/:id" element={<CustomerRestaurantDetail />} />
+
+
                     </Routes>
                 </BrowserRouter>
             </SecurityContextProvider>
