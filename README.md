@@ -58,3 +58,11 @@ Example:
 - [ ] delivery service messages for picked up, delivered, and courier locations to update orders
 - [ ] adjusting price ranges criteria and graphical representation 
 
+
+
+## UserNames & Passwords 
+### for keycloak
+
+- AbdulMomin (password: hello)
+- Huzaifa007 (password: hello)
+- owner (password: owner)
