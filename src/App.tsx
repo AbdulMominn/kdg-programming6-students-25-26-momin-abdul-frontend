@@ -10,6 +10,7 @@ import RestaurantDetail from "./pages/RestaurantDetail";
 import AddDishForm from "./pages/AddDishForm";
 import EditDish from "./components/EditDish.tsx";
 import CustomerRestaurantDetail from "./pages/CustomerRestaurantDetail.tsx";
+import CheckoutPage from "./pages/CheckoutPage.tsx";
 
 const queryClient = new QueryClient()
 
@@ -28,6 +29,7 @@ function App() {
                         <Route path="/owner/restaurant/:id/add-dish" element={<AddDishForm />} />
                         <Route path="/owner/restaurant/:id/edit-dish/:dishId" element={<EditDish />} />
                         <Route path="/customer/restaurant/:id" element={<CustomerRestaurantDetail />} />
+                        <Route path="/customer/checkout" element={<CheckoutPage />} />
 
 
                     </Routes>

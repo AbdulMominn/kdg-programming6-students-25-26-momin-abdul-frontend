@@ -1,0 +1,131 @@
+
+.container {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 2rem;
+    padding: 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.form {
+    background: #000000;
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1rem;
+}
+
+.field label {
+    margin-bottom: 0.3rem;
+    font-weight: 500;
+}
+
+.field input {
+    padding: 0.7rem;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+}
+
+.field span {
+    color: #c62828;
+    font-size: 0.85rem;
+    margin-top: 0.2rem;
+}
+
+.submitBtn {
+    margin-top: 1.5rem;
+    padding: 0.8rem;
+    background-color: lightblue;
+    color: #213547;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.submitBtn:disabled {
+    background-color: #999;
+    cursor: not-allowed;
+}
+
+.summary {
+    position: sticky;
+    top: 2rem;
+}
+
+
+
+
+/*CARD ORDER SUMMARY*/
+.card {
+    background: #000000;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0px 4px 12px rgba(0,0,0,0.1);
+    width: 100%;
+}
+
+.title {
+    font-size: 1.4rem;
+    font-weight: bold;
+    margin-bottom: 12px;
+
+}
+
+.items {
+    margin-bottom: 16px;
+}
+
+.item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.itemInfo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.quantity {
+    font-weight: 600;
+}
+
+.name {
+    font-size: 1rem;
+    color: #aca9a9;
+}
+
+.price {
+    font-size: 1rem;
+    font-weight: 600;
+
+}
+
+.totalRow {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 16px;
+    border-top: 1px solid #e2e2e2;
+    padding-top: 12px;
+}
+
+.totalText {
+    font-size: 1.2rem;
+    font-weight: bold;
+}
+
+.totalAmount {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: lightblue;
+}

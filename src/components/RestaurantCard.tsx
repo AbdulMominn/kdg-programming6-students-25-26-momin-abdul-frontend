@@ -8,6 +8,7 @@ interface Restaurant {
     pictureUrl?: string[] | string;
     cuisineType?: string;
     preparation_time?: number;
+    isOpen?: boolean;
 }
 
 export default function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
@@ -103,7 +104,25 @@ export default function RestaurantCard({ restaurant }: { restaurant: Restaurant 
                 )}
             </div>
 
-            <h3 style={{ margin: "0.5rem 0" }}>{restaurant.name}</h3>
+            <div style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                width:"100%"
+            }}>
+                <h3 style={{ margin: "0.5rem 0" }}>{restaurant.name}</h3>
+                <p
+                    style={{
+                        margin: "0.5rem 0",
+                        color: restaurant.isOpen ? "green" : "red",
+                        fontSize: "small",
+                        fontWeight: "bold"
+                    }}
+                >
+                    {restaurant.isOpen ? "OPEN" : "CLOSED"}
+                </p>
+            </div>
+
             <p style={{ margin: "0.05rem 0" }}>
                 <strong>Cuisine: </strong> {restaurant.cuisineType}
             </p>

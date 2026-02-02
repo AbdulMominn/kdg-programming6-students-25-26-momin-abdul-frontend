@@ -1,108 +1,69 @@
-import { useEffect, useState } from "react";
+
 import { useParams, useNavigate } from "react-router-dom";
-import {
-    getRestaurantDishes,
-    getOwnerRestaurant,
-    publishDish,
-    unpublishDish,
-    markDishOutOfStock,
-    markDishBackInStock,
-    manuallyOpenRestaurant,
-    manuallyCloseRestaurant,
-    checkRestaurantOpen
-} from "../services/apiBackend";
 import Navbar from "../components/Navbar.tsx";
+import {useOwnerRestaurant} from "../hooks/useOwnerRestaurant.ts";
+import {useOwnerRestaurantDishes} from "../hooks/useOwnerRestaurantDishes.ts";
+import {useRestaurantStatus} from "../hooks/useRestaurantStatus.ts";
+import DishCard from "../components/DishCard.tsx";
+import {useDishActions} from "../hooks/useDishActions.ts";
 
 export default function RestaurantDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { data: restaurant, isLoading: isLoadingRestaurant} = useOwnerRestaurant(id)
+    const { data: dishes = [], isLoading: isLoadingRestaurantDishes} = useOwnerRestaurantDishes(id)
+    const {
+        isOpen,
+        isChecking,
+        manualClose,
+        manualOpen,
+        resetManualStatus,
+    } = useRestaurantStatus(id);
+    const { publish, unpublish, markOutOfStock, markBackInStock } = useDishActions(id);
 
-    const [restaurant, setRestaurant] = useState<any | null>(null);
-    const [dishes, setDishes] = useState<any[]>([]);
-    const [isOpen, setIsOpen] = useState<boolean>(false);
-    const [isManualMode, setIsManualMode] = useState<boolean>(false);
 
-    const loadRestaurantData = async () => {
-        if (!id) return;
-
-        const r = await getOwnerRestaurant();
-        setRestaurant(r);
-
-        const ds = await getRestaurantDishes(id);
-        setDishes(ds.map(dish => ({
-            ...dish,
-            inStock: !dish.outOfStock,
-        })));
-
-        setIsManualMode(r.manuallyClosed);
-
-        const openStatus = r.manuallyClosed ? false : await checkRestaurantOpen(id);
-        console.log("checkRestaurantOpen returned:", openStatus); // <-- DEBUG LOG
-        setIsOpen(openStatus);
+    // manual close with alert
+    const handleManualClose = () => {
+        manualClose.mutate(undefined, {
+            onSuccess: () => {
+                alert(
+                    "Restaurant manually CLOSED.\n\n" +
+                    "It will stay closed regardless of opening hours until you reopen it or reset to automatic mode."
+                );
+            },
+        });
     };
 
-    useEffect(() => {
-        loadRestaurantData();
-    }, [id]);
-
-    // === Publish toggle ===
-    const handlePublishToggle = async (dish: any) => {
-        if (!id) return;
-        try {
-            if (dish.state === "PUBLISHED") {
-                await unpublishDish(id, dish.id);
-            } else {
-                await publishDish(id, dish.id);
-            }
-            await loadRestaurantData();
-        } catch (err) {
-            console.error(err);
-        }
+    // manual open with alert
+    const handleManualOpen = () => {
+        manualOpen.mutate(undefined, {
+            onSuccess: () => {
+                alert(
+                    "Restaurant manually OPENED.\n\n" +
+                    "It is now open immediately, even outside scheduled opening hours."
+                );
+            },
+        });
     };
 
-    // === Stock toggle ===
-    const handleStockToggle = async (dish: any) => {
-        if (!id) return;
-        try {
-            if (dish.inStock) {
-                await markDishOutOfStock(id, dish.id);
-            } else {
-                await markDishBackInStock(id, dish.id);
-            }
-            await loadRestaurantData();
-        } catch (err) {
-            console.error(err);
-        }
-    };
-
-    // === Manual open/close toggle ===
-    const toggleManualOpen = async () => {
-        if (!id || !restaurant) return;
-
-        try {
-            if (!isManualMode) {
-                await manuallyCloseRestaurant(id);
-            } else {
-                await manuallyOpenRestaurant(id);
-            }
-
-            const r = await getOwnerRestaurant();
-            setRestaurant(r);
-
-            setIsManualMode(r.manuallyClosed);
-
-            const openStatus = r.manuallyClosed ? false : await checkRestaurantOpen(id);
-            console.log("checkRestaurantOpen returned:", openStatus);
-            setIsOpen(openStatus);
-
-
-        } catch (err) {
-            console.error(err);
-        }
+    // reset with alert
+    const handleResetAutomatic = () => {
+        resetManualStatus.mutate(undefined, {
+            onSuccess: () => {
+                alert(
+                    "Restaurant returned to AUTOMATIC mode.\n\n" +
+                    "Opening and closing will now follow your scheduled opening hours."
+                );
+            },
+        });
     };
 
 
-    if (!restaurant) return <p>Loading...</p>;
+    if (isLoadingRestaurant || isLoadingRestaurantDishes || isChecking) {
+        return <p>Loading...</p>;
+    }
+
+    if (!restaurant) return <p>Failed to load restaurant. Make one First</p>;
 
     return (
         <div style={{ maxWidth: "900px", margin: "0 auto", padding: "1rem" }}>
@@ -182,45 +143,70 @@ export default function RestaurantDetail() {
                                         justifyContent: "space-between",
                                         padding: "4px 8px",
                                         borderRadius: "6px",
-                                        backgroundColor: isToday ? "rgba(221,137,26,0.16)" : "transparent",
-                                        color: isToday ? "orange" : "white",
+                                        backgroundColor: isToday ? "rgba(144,213,255,0.71)" : "transparent",
+                                        color: isToday ? "rgb(0,78,113)" : "white",
                                         fontWeight: isToday ? "bold" : "normal",
                                     }}
                                 >
-          <span style={{ textTransform: "capitalize", width: "130px" }}>
-            {day.charAt(0) + day.slice(1).toLowerCase()}
-          </span>
+                                    <span style={{ textTransform: "capitalize", width: "130px" }}>
+                                        {day.charAt(0) + day.slice(1).toLowerCase()}
+                                    </span>
                                     <span>{displayHours}</span>
                                 </li>
                             );
                         })}
                     </ul>
                 </div>
-
             )}
 
             {/* Manual toggle */}
-            <div style={{ marginTop: "1rem" }}>
+            <div style={{ marginTop: "1rem", display: "flex", gap: "1rem", justifyContent:"center" }}>
                 <button
-                    onClick={toggleManualOpen}
+                    onClick={handleManualClose}
+                    disabled={!isOpen || manualClose.isPending}
                     style={{
-                        backgroundColor: "orange",
-                        color: "black",
+                        backgroundColor: "red",
+                        color: "white",
+                        border: "none",
+                        borderRadius: "8px",
+                        padding: "0.5rem 1rem",
+                        cursor: "pointer",
+                        opacity: !isOpen ? 0.5 : 1,
+                    }}
+                >
+                    Close Manually
+                </button>
+
+                <button
+                    onClick={handleManualOpen}
+                    disabled={isOpen || manualOpen.isPending}
+                    style={{
+                        backgroundColor: "green",
+                        color: "white",
+                        border: "none",
+                        borderRadius: "8px",
+                        padding: "0.5rem 1rem",
+                        cursor: "pointer",
+                        opacity: isOpen ? 0.5 : 1,
+                    }}
+                >
+                    Open Manually
+                </button>
+
+                <button
+                    onClick={handleResetAutomatic}
+                    disabled={resetManualStatus.isPending}
+                    style={{
+                        backgroundColor: "lightblue",
+                        color: "#213547",
                         border: "none",
                         borderRadius: "8px",
                         padding: "0.5rem 1rem",
                         cursor: "pointer",
                     }}
                 >
-                    {!isManualMode
-                        ? "Switch to Manual Mode"
-                        : "Return to Automatic Mode"}
+                    Reset to Automatic
                 </button>
-                {isManualMode && (
-                    <p style={{ marginTop: "0.5rem" }}>
-                        Manual mode active — restaurant is manually set to <b>CLOSED</b>
-                    </p>
-                )}
             </div>
 
             {/* Dishes */}
@@ -229,80 +215,50 @@ export default function RestaurantDetail() {
                 {dishes.length === 0 ? (
                     <p>No dishes yet.</p>
                 ) : (
-                    <div style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
-                        gap: "1rem"
-                    }}>
+                    <div
+                        style={{
+                            display: "flex",
+                            justifyContent: "center",
+                            flexWrap: "wrap",
+                            gap: "1rem",
+                        }}
+                    >
                         {dishes.map((dish) => (
-                            <div key={dish.id} style={{
-                                backgroundColor: "rgba(0,0,0,0.53)",
-                                borderRadius: "10px",
-                                padding: "1rem",
-                                textAlign: "center",
-                            }}>
-                                <img
-                                    src={dish.pictureUrl || "https://via.placeholder.com/150"}
-                                    alt={dish.name}
-                                    style={{ width: "100%", height: "150px", objectFit: "cover", borderRadius: "8px" }}
-                                />
-                                <h4 style={{marginBottom:"10px"}}>{dish.name}</h4>
-                                <p style={{marginBottom:"5px"}}>€{dish.price}</p>
-                                <strong><p style={{backgroundColor:"orange", borderRadius: "20px", color:"black"}}>{dish.foodTags}</p>
-                                </strong>
-                                {/* Stock toggle */}
-                                <div style={{ marginTop: "0.5rem" }}>
-                                    <label>
-                                        <input
-                                            type="checkbox"
-                                            checked={dish.inStock}
-                                            onChange={() => handleStockToggle(dish)}
-                                        />{" "}
-                                        In Stock
-                                    </label>
-                                </div>
+                            <DishCard
+                                key={dish.id}
+                                dish={dish}
+                                restaurantId={id!}
+                                handleStockToggle={(dish) => {
+                                    if (dish.outOfStock) {
+                                        markBackInStock.mutate(dish.id);
+                                    } else {
+                                        markOutOfStock.mutate(dish.id);
+                                    }
+                                }}
 
-                                {/* Publish toggle */}
-                                <div style={{ marginTop: "0.5rem" }}>
-                                    <label>
-                                        <input
-                                            type="checkbox"
-                                            checked={dish.state === "PUBLISHED"}
-                                            onChange={() => handlePublishToggle(dish)}
-                                        />{" "}
-                                        Published
-                                    </label>
-                                </div>
+                                handlePublishToggle={(dish) => {
+                                    if (dish.state === "PUBLISHED") {
+                                        unpublish.mutate(dish.id);
+                                    } else {
+                                        publish.mutate(dish.id);
+                                    }
+                                }}
 
-                                {/* ✅ Edit button */}
-                                <div style={{ marginTop: "0.8rem" }}>
-                                    <button
-                                        onClick={() => navigate(`/owner/restaurant/${id}/edit-dish/${dish.id}`)}
-                                        style={{
-                                            backgroundColor: "orange",
-                                            color: "black",
-                                            border: "none",
-                                            borderRadius: "6px",
-                                            padding: "0.4rem 0.8rem",
-                                            cursor: "pointer",
-                                        }}
-                                    >
-                                        Edit
-                                    </button>
-                                </div>
-                            </div>
+                                publishMutation={publish}
+
+                            />
                         ))}
-
                     </div>
                 )}
             </div>
+
 
             <div style={{ textAlign: "center", marginTop: "2rem" }}>
                 <button
                     onClick={() => navigate(`/owner/restaurant/${id}/add-dish`)}
                     style={{
-                        backgroundColor: "orange",
-                        color: "black",
+                        backgroundColor: "lightblue",
+                        color: "#213547",
                         border: "none",
                         borderRadius: "9999px",
                         padding: "0.8rem 1.5rem",

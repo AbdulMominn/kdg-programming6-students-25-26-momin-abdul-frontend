@@ -57,6 +57,11 @@ export async function manuallyCloseRestaurant(restaurantId: string) {
     await axios.put(`${BACKEND_URL}/owner/restaurant/${restaurantId}/manual-close`);
 }
 
+export async function resetRestaurantStatus(restaurantId: string) {
+    await axios.put(`${BACKEND_URL}/owner/restaurant/${restaurantId}/reset-status`);
+}
+
+
 export async function checkRestaurantOpen(restaurantId: string): Promise<boolean> {
     const res = await axios.put<boolean>(`${BACKEND_URL}/owner/restaurant/${restaurantId}/check-open`);
     return res.data;

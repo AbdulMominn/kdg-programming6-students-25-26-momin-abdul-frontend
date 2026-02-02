@@ -1,85 +1,104 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { getRestaurantById, getRestaurantDishes, checkRestaurantOpen } from "../services/customerApi";
+import { useState } from "react";
+import {useNavigate, useParams} from "react-router-dom";
+import {useRestaurant} from "../hooks/useRestaurants.ts";
+import {useRestaurantDishes} from "../hooks/useRestaurantDishes.ts";
+import {useRestaurantOpenStatus} from "../hooks/useRestaurantOpenStatus.ts";
+import RestaurantMenu from "../components/CustomerDishCard.tsx";
+import { useBasket } from "../hooks/useBasket";
+import styles from "../styles/customer-restaurant-details.module.css";
 
 
 export default function CustomerRestaurantDetail() {
     const { id } = useParams();
-    const [restaurant, setRestaurant] = useState<any>(null);
-    const [dishes, setDishes] = useState<any[]>([]);
-    const [filteredDishes, setFilteredDishes] = useState<any[]>([]);
-    const [isOpen, setIsOpen] = useState(false);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const navigate = useNavigate();
 
-    // Filters
-    const [typeFilter, setTypeFilter] = useState<string>("");
-    const [tagFilter, setTagFilter] = useState<string>("");
-    const [stockFilter, setStockFilter] = useState<string>(""); // "", "in", "out"
-    const [sortOption, setSortOption] = useState<string>(""); // "", "price-asc", "price-desc"
+// data from hooks ONLY
+    const {data: restaurant, isLoading: isLoadingRestaurant, isError: isRestaurantError,} = useRestaurant(id);
 
-    const [allTypes, setAllTypes] = useState<string[]>([]);
-    const [allTags, setAllTags] = useState<string[]>([]);
+    const {data: dishes = [], isLoading: isLoadingDishes,} = useRestaurantDishes(id);
 
-    useEffect(() => {
-        if (!id) return;
+    const {data: openStatus , isLoading: isCheckingOpen,} = useRestaurantOpenStatus(id);
 
-        const loadData = async () => {
-            try {
-                setLoading(true);
-                setError(null);
+    const basket = useBasket(id);
 
-                const restaurantData = await getRestaurantById(id);
-                setRestaurant(restaurantData);
+    const isDifferentRestaurant =
+        basket.activeRestaurantId &&
+        basket.activeRestaurantId !== id;
 
-                const ds = await getRestaurantDishes(id);
-                const publishedDishes = ds.filter((d: any) => d.state === "PUBLISHED");
-                setDishes(publishedDishes);
-                setFilteredDishes(publishedDishes);
 
-                // extract all types and tags for filters
-                const typeSet = new Set<string>();
-                publishedDishes.forEach(d => {
-                    if (d.dishType) typeSet.add(d.dishType.toString());
-                });
-                setAllTypes(Array.from(typeSet));
-                const tagsSet = new Set<string>();
-                publishedDishes.forEach(d => {
-                    if (d.foodTags) tagsSet.add(d.foodTags.toString());
-                });
-                setAllTags(Array.from(tagsSet).sort());
 
-                const open = await checkRestaurantOpen(id);
-                setIsOpen(open);
-            } catch (err: any) {
-                console.error(err);
-                setError(err.message || "Something went wrong");
-            } finally {
-                setLoading(false);
-            }
-        };
 
-        loadData();
-    }, [id]);
+    const [toastMessage, setToastMessage] = useState("");
+    const [showToast, setShowToast] = useState(false);
 
-    // Apply dish filters whenever filter state changes
-    useEffect(() => {
-        let filtered = [...dishes];
+
+
+    const isOpen = (() => {
+        if (!restaurant) return false; // safety check
+        // Manual overrides from your JSON
+        if (restaurant.manuallyOpen === true && restaurant.manuallyClosed === false) return true;
+        if (restaurant.manuallyOpen === false && restaurant.manuallyClosed === true) return false;
+
+        // fallback to hook data
+        return openStatus ?? false;
+    })();
+
+    const disableAddToCart = !isOpen || isDifferentRestaurant;
+
+
+    const showAddToast = (message: string) => {
+        setToastMessage(message);
+        setShowToast(true);
+
+        setTimeout(() => {
+            setShowToast(false);
+        }, 2000); // fades away after 2s
+    };
+
+
+// Filters
+    const [typeFilter, setTypeFilter] = useState("");
+    const [tagFilter, setTagFilter] = useState("");
+    const [stockFilter, setStockFilter] = useState("");
+    const [sortOption, setSortOption] = useState("");
+
+// published dishes (derived, NOT state)
+    const publishedDishes = dishes.filter(d => d.state === "PUBLISHED");
+
+    const allTypes = Array.from(
+        new Set(publishedDishes.map(d => d.dishType).filter(Boolean))
+    );
+    const allTags = Array.from(
+        new Set(publishedDishes.map(d => d.foodTags).filter(Boolean))
+    ).sort();
+
+    const filteredDishes = (() => {
+        let filtered = dishes.filter(d => d.state === "PUBLISHED");
 
         if (typeFilter) filtered = filtered.filter(d => d.dishType === typeFilter);
         if (tagFilter) filtered = filtered.filter(d => d.foodTags?.includes(tagFilter));
         if (stockFilter === "in") filtered = filtered.filter(d => !d.outOfStock);
         if (stockFilter === "out") filtered = filtered.filter(d => d.outOfStock);
 
-        if (sortOption === "price-asc") filtered.sort((a, b) => a.price - b.price);
-        if (sortOption === "price-desc") filtered.sort((a, b) => b.price - a.price);
+        if (sortOption === "price-asc") filtered = [...filtered].sort((a, b) => a.price - b.price);
+        if (sortOption === "price-desc") filtered = [...filtered].sort((a, b) => b.price - a.price);
 
-        setFilteredDishes(filtered);
-    }, [typeFilter, tagFilter, stockFilter, sortOption, dishes]);
+        return filtered;
+    })();
 
-    if (loading) return <p>Loading...</p>;
-    if (error) return <p style={{ color: "red" }}>Error: {error}</p>;
-    if (!restaurant) return <p>Restaurant not found.</p>;
+    const handleCheckout = () => {
+        navigate('/customer/checkout', {state: {id}});
+
+    }
+
+    if (isLoadingRestaurant || isLoadingDishes || isCheckingOpen) {
+        return <p>Loading...</p>;
+    }
+
+    if (isRestaurantError || !restaurant) {
+        return <p>Restaurant not found.</p>;
+    }
+
 
     return (
 
@@ -118,6 +137,44 @@ export default function CustomerRestaurantDetail() {
                 </div>
             </div>
 
+            {isDifferentRestaurant && (
+                <div
+                    style={{
+                        backgroundColor: "#ffcc00",
+                        color: "#000",
+                        padding: "10px",
+                        borderRadius: "8px",
+                        marginTop: "1rem",
+                        fontWeight: "bold",
+                        textAlign: "center",
+                    }}
+                >
+                    You already have items from another restaurant.
+                    <br />
+                    Please clear your cart or checkout before ordering here.
+                </div>
+            )}
+
+            {!isOpen && (
+                <div
+                    style={{
+                        backgroundColor: "#8b0000",
+                        color: "white",
+                        padding: "12px",
+                        borderRadius: "10px",
+                        marginTop: "1rem",
+                        textAlign: "center",
+                        fontWeight: "bold",
+                    }}
+                >
+                    This restaurant is currently closed.
+                    <br />
+                    It will open again according to its schedule.
+                </div>
+            )}
+
+
+
             {/* 3. Opening hours + Cart */}
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: "2rem", gap: "2rem", alignItems: "flex-start" }}>
                 {/* Opening hours */}
@@ -150,7 +207,7 @@ export default function CustomerRestaurantDetail() {
                     </div>
                 </div>
 
-                {/* Cart Sidebar */}
+                {/* Cart  */}
                 <div style={{
                     flex: 1,
                     backgroundColor: "#000000",
@@ -164,28 +221,102 @@ export default function CustomerRestaurantDetail() {
                     alignItems: "stretch"
                 }}>
                     <h3>Your Cart</h3>
-                    <div style={{ flexGrow: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
-                        <p>No items added yet.</p>
+                    <div style={{ flexGrow: 1, overflowY:"auto" }}>
+                        {basket.activeRestaurantId === id || basket.isEmpty ? (
+                            basket.isEmpty ? (
+                                <p>No items added yet.</p>
+                            ) : (
+                                basket.items.map(item => (
+                                    <div
+                                        key={item.dishId}
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            marginBottom: "8px",
+                                            borderBottom: "1px solid #333",
+                                            paddingBottom: "6px",
+                                        }}
+                                    >
+                                        <div style={{flex:1}}>
+                                            <strong>{item.name}</strong>
+                                            <div style={{ fontSize: "0.9rem", color: "#ccc" }}>
+                                                {(item.price * item.quantity).toFixed(2)}€
+                                            </div>
+                                        </div>
+
+                                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                            <button onClick={() => basket.decreaseQuantity(item.dishId)}>-</button>
+                                            <span>{item.quantity}</span>
+                                            <button onClick={() => basket.increaseQuantity(item.dishId)}>+</button>
+                                        </div>
+
+                                        <button
+                                            onClick={() => basket.removeItem(item.dishId)}
+                                            style={{
+                                                background: "transparent",
+                                                color: "#ff5c5c",
+                                                border: "none",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            ✕
+                                        </button>
+                                    </div>
+                                ))
+                            )
+                        ) : (
+                            <p style={{ textAlign: "center", color: "#f8c600" }}>
+                                Cart belongs to another restaurant. <br/> Clear that first then you can add other stuff
+                            </p>
+                        )}
                     </div>
+
+
+                    {!basket.isEmpty && (
+                        <button
+                            onClick={basket.clearBasket}
+                            style={{
+                                marginTop: "0.5rem",
+                                background: "transparent",
+                                color: "#ff5c5c",
+                                border: "1px solid #ff5c5c",
+                                borderRadius: "6px",
+                                padding: "0.3rem",
+                                cursor: "pointer",
+                            }}
+                        >
+                            Clear Cart
+                        </button>
+                    )}
+
+
                     <button
+                        disabled={basket.isEmpty || !isOpen || isDifferentRestaurant}
+                        onClick={handleCheckout}
                         style={{
                             width: "100%",
-                            marginTop: "1rem",
-                            backgroundColor: "#335e0a",
-                            color: "white",
+                            marginTop: "0.5rem",
+                            backgroundColor:
+                                basket.isEmpty || !isOpen || isDifferentRestaurant ? "#555" : "lightblue",
+                            color: "#213547",
                             border: "none",
                             borderRadius: "8px",
                             padding: "0.5rem 1rem",
-                            cursor: "pointer",
+                            cursor:
+                                basket.isEmpty || !isOpen || isDifferentRestaurant
+                                    ? "not-allowed"
+                                    : "pointer",
                         }}
-                        disabled
                     >
-                        Checkout
+                        Checkout ({basket.total.toFixed(2)}€)
                     </button>
+
+
+
                 </div>
             </div>
 
-            <h2>Menu</h2>
+            <h1>Menu</h1>
             {/* 4. Dish Filters */}
             <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginTop: "2rem", marginBottom: "1rem" }}>
                 {/* Dish Type */}
@@ -231,77 +362,26 @@ export default function CustomerRestaurantDetail() {
                 </select>
             </div>
 
-
             {/* 5. Menu / Dishes Grid */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", justifyContent: "flex-start" }}>
-                {filteredDishes.map((dish) => {
-                    const isOutOfStock = dish.outOfStock === true;
-                    return (
-                        <div key={dish.id} style={{
-                            flex: "1 1 220px",
-                            maxWidth: "250px",
-                            backgroundColor:"rgb(0,0,0)",
-                            borderRadius: "20px",
-                            padding: "1rem",
-                            textAlign: "center",
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            position: "relative"
-                        }}>
-                            <div style={{ position: "relative", width: "100%" }}>
-                                <img
-                                    src={dish.pictureUrl || "https://via.placeholder.com/150"}
-                                    alt={dish.name}
-                                    style={{
-                                        width: "100%",
-                                        height: "160px",
-                                        objectFit: "cover",
-                                        borderRadius: "8px",
-                                        filter: isOutOfStock ? "grayscale(80%) brightness(60%)" : "none"
-                                    }}
-                                />
-                                {isOutOfStock && (
-                                    <div style={{
-                                        position: "absolute",
-                                        top: 0,
-                                        left: 0,
-                                        width: "100%",
-                                        height: "100%",
-                                        borderRadius: "8px",
-                                        backgroundColor: "rgba(0,0,0,0.4)",
-                                        display: "flex",
-                                        justifyContent: "center",
-                                        alignItems: "center",
-                                        color: "white",
-                                        fontWeight: "bold"
-                                    }}>
-                                        Out of Stock
-                                    </div>
-                                )}
-                            </div>
+            <RestaurantMenu
+                dishes={filteredDishes}
+                onAddToCart={(dish) => {
+                    try {
+                        basket.addItem(dish);
+                        showAddToast(`${dish.name} added to cart`);
+                    } catch {}
+                }}
+                disableAdd={disableAddToCart}
+            />
 
-                            <h4 style={{ marginBottom: "0.5rem" }}>{dish.name}</h4>
-                            <p style={{ marginBottom: "0.7rem" }}>€{dish.price}</p>
-                            <p style={{backgroundColor: "rgb(51,94,10)", borderRadius:"20px", padding:"5px"}}>{dish.foodTags}</p>
-                            <button
-                                style={{
-                                    backgroundColor: isOutOfStock ? "#999" : "#335e0a",
-                                    color: "white",
-                                    border: "none",
-                                    borderRadius: "6px",
-                                    padding: "0.4rem 0.8rem",
-                                    cursor: isOutOfStock ? "not-allowed" : "pointer",
-                                }}
-                                disabled={isOutOfStock}
-                            >
-                                Add to Cart
-                            </button>
-                            {isOutOfStock && <p style={{ marginTop: "0.5rem", color: "#ccc", fontSize: "0.9rem" }}>This product is out of stock</p>}
-                        </div>
-                    )
-                })}
-            </div>
+
+
+            {showToast && (
+                <div className={styles.toastContainer}>
+                    {toastMessage}
+                </div>
+            )}
+
 
 
         </div>

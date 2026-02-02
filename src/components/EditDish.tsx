@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getRestaurantDishes, editDish } from "../services/apiBackend";
+import { useRestaurantDishes } from "../hooks/useRestaurantDishes";
+import { Box, FormControl, MenuItem, Select, OutlinedInput } from "@mui/material";
+import {useDishActions} from "../hooks/useDishActions.ts";
 
-// Same enums as AddDishForm for consistency
 const dishTypes = ["STARTER", "MAIN", "DESSERT"];
 const foodTags = ["LACTOSE", "VEGAN", "GLUTEN", "NUT_FREE", "SUGAR_FREE", "HIGH_PROTEIN"];
 
@@ -10,51 +11,57 @@ export default function EditDish() {
     const { id, dishId } = useParams();
     const navigate = useNavigate();
 
-    const [dish, setDish] = useState<any | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const { data: dishes, isLoading, isError } = useRestaurantDishes(id);
+    const { edit } = useDishActions(id);
 
-    // Load the current dish details
-    useEffect(() => {
-        const loadDish = async () => {
-            if (!id || !dishId) return;
-            try {
-                const dishes = await getRestaurantDishes(id);
-                const foundDish = dishes.find((d: any) => d.id === dishId);
-                if (!foundDish) throw new Error("Dish not found");
-                setDish({
-                    name: foundDish.name || "",
-                    price: foundDish.price || 0,
-                    type: foundDish.type || "",
-                    tags: Array.isArray(foundDish.tags) ? foundDish.tags[0] || "" : foundDish.tags || "",
-                    pictureUrl: foundDish.pictureUrl || "",
-                });
-            } catch (err) {
-                console.error(err);
-                setError("Failed to load dish details");
-            } finally {
-                setLoading(false);
+    // find dish directly
+    const foundDish = dishes?.find((d: any) => d.id === dishId);
+
+    // draft-only local state
+    const [draft, setDraft] = useState<any | null>(null);
+
+    // initialize draft ONCE when dish exists
+    if (foundDish && !draft) {
+        setDraft({
+            draftName: foundDish.draftName ?? "",
+            draftPrice: foundDish.draftPrice ?? "",
+            draftTags: Array.isArray(foundDish.draftFoodTags) ? foundDish.draftFoodTags : [],
+            draftPictureUrl: foundDish.draftPictureUrl ?? "",
+            draftFoodType: foundDish.draftDishType ?? "MAIN",
+        });
+    }
+
+    const handleSave = () => {
+        if (!id || !dishId || !draft) return;
+
+        edit.mutate(
+            {
+                dishId,
+                updatedData: {
+                    draftName: draft.draftName,
+                    draftPrice: draft.draftPrice,
+                    draftFoodTags: draft.draftTags,
+                    draftPictureUrl: draft.draftPictureUrl,
+                    draftFoodType: draft.draftFoodType,
+                }
+            },
+            {
+                onSuccess: () => {
+                    alert("✅ Dish updated successfully!");
+                    navigate(`/owner/restaurant/${id}`);
+                },
+                onError: (err) => {
+                    console.error(err);
+                    alert("❌ Failed to update dish");
+                }
             }
-        };
-        loadDish();
-    }, [id, dishId]);
-
-    // Handle update/save
-    const handleSave = async () => {
-        if (!id || !dishId || !dish) return;
-        try {
-            await editDish(id, dishId, dish);
-            alert("✅ Dish updated successfully!");
-            navigate(`/owner/restaurant/${id}`);
-        } catch (err) {
-            console.error(err);
-            alert("❌ Failed to update dish");
-        }
+        );
     };
 
-    if (loading) return <p style={{ textAlign: "center" }}>Loading...</p>;
-    if (error) return <p style={{ color: "red", textAlign: "center" }}>{error}</p>;
-    if (!dish) return <p style={{ textAlign: "center" }}>Dish not found</p>;
+    if (isLoading) return <p style={{ textAlign: "center" }}>Loading...</p>;
+    if (isError || !foundDish)
+        return <p style={{ textAlign: "center", color: "red" }}>Dish not found</p>;
+    if (!draft) return null;
 
     return (
         <div
@@ -71,59 +78,69 @@ export default function EditDish() {
 
             {/* Name */}
             <div style={{ marginBottom: "1rem" }}>
-                <label style={{ display: "block", fontWeight: "bold", marginBottom: "0.25rem" }}>Name</label>
+                <label style={{ display: "block", fontWeight: "bold", marginBottom: "0.25rem" }}>
+                    Name
+                </label>
                 <input
                     type="text"
-                    value={dish.name}
-                    onChange={(e) => setDish({ ...dish, name: e.target.value })}
+                    value={draft.draftName ?? foundDish.name}
+
+                    onChange={(e) =>
+                        setDraft({ ...draft, draftName: e.target.value })
+                    }
                     style={{
                         width: "100%",
-                        boxSizing: "border-box",
                         padding: "0.5rem 1rem",
                         borderRadius: "9999px",
                         border: "1px solid #ccc",
-                        outline: "none",
                     }}
                 />
             </div>
 
             {/* Price */}
             <div style={{ marginBottom: "1rem" }}>
-                <label style={{ display: "block", fontWeight: "bold", marginBottom: "0.25rem" }}>Price (€)</label>
+                <label style={{ display: "block", fontWeight: "bold", marginBottom: "0.25rem" }}>
+                    Price (€)
+                </label>
                 <input
                     type="number"
                     step="0.01"
-                    value={dish.price}
-                    onChange={(e) => setDish({ ...dish, price: parseFloat(e.target.value) })}
+                    value={draft.draftPrice ?? foundDish.price}
+                    onChange={(e) =>
+                        setDraft({
+                            ...draft,
+                            draftPrice:
+                                e.target.value === "" ? "" : parseFloat(e.target.value),
+                        })
+                    }
                     style={{
                         width: "100%",
-                        boxSizing: "border-box",
                         padding: "0.5rem 1rem",
                         borderRadius: "9999px",
                         border: "1px solid #ccc",
-                        outline: "none",
                     }}
                 />
             </div>
 
-            {/* Dish Type Dropdown */}
+            {/* Dish type (read-only) */}
             <div style={{ marginBottom: "1rem" }}>
-                <label style={{ display: "block", fontWeight: "bold", marginBottom: "0.25rem" }}>Type</label>
+                <label style={{ display: "block", fontWeight: "bold", marginBottom: "0.25rem" }}>
+                    Type
+                </label>
                 <select
-                    value={dish.type}
-                    onChange={(e) => setDish({ ...dish, type: e.target.value })}
+                    value={draft.draftFoodType}
+                    onChange={(e) =>
+                        setDraft({ ...draft, draftFoodType: e.target.value })
+                    }
                     style={{
                         width: "100%",
-                        boxSizing: "border-box",
                         padding: "0.5rem 1rem",
                         borderRadius: "9999px",
                         border: "1px solid #ccc",
-                        outline: "none",
-                        backgroundColor: "white",
+                        backgroundColor: "#e5e5e5",
                         color: "black",
                     }}
                 >
-                    <option value="">Select Type</option>
                     {dishTypes.map((type) => (
                         <option key={type} value={type}>
                             {type}
@@ -132,79 +149,109 @@ export default function EditDish() {
                 </select>
             </div>
 
-            {/* Food Tags Dropdown */}
+            {/* Food Tags (draft only) */}
             <div style={{ marginBottom: "1rem" }}>
-                <label style={{ display: "block", fontWeight: "bold", marginBottom: "0.25rem" }}>Tags</label>
-                <select
-                    value={dish.tags}
-                    onChange={(e) => setDish({ ...dish, tags: e.target.value })}
-                    style={{
-                        width: "100%",
-                        boxSizing: "border-box",
-                        padding: "0.5rem 1rem",
-                        borderRadius: "9999px",
-                        border: "1px solid #ccc",
-                        outline: "none",
-                        backgroundColor: "white",
-                        color: "black",
-                    }}
-                >
-                    <option value="">Select Tag</option>
-                    {foodTags.map((tag) => (
-                        <option key={tag} value={tag}>
-                            {tag}
-                        </option>
-                    ))}
-                </select>
+                <label style={{ display: "block", fontWeight: "bold", marginBottom: "0.25rem" }}>
+                    Tags
+                </label>
+                <FormControl fullWidth>
+                    <Select
+                        value=""
+                        onChange={(e) => {
+                            const tag = e.target.value;
+                            setDraft({
+                                ...draft,
+                                draftTags: draft.draftTags.includes(tag)
+                                    ? draft.draftTags.filter((t: string) => t !== tag)
+                                    : [...draft.draftTags, tag],
+                            });
+                        }}
+                        displayEmpty
+                        input={
+                            <OutlinedInput
+                                sx={{
+                                    borderRadius: "20px",
+                                    backgroundColor: "white",
+                                    color: "black",
+                                }}
+                            />
+                        }
+                        renderValue={() => (
+                            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
+                                {(draft.draftTags.length
+                                        ? draft.draftTags
+                                        : foundDish.foodTags
+                                ).map((tag: string) => (
+                                    <Box
+                                        key={tag}
+                                        sx={{
+                                            backgroundColor: "lightblue",
+                                            padding: "2px 8px",
+                                            borderRadius: "8px",
+                                            fontSize: "0.8rem",
+                                        }}
+                                    >
+                                        {tag}
+                                    </Box>
+                                ))}
+                            </Box>
+                        )}
+                    >
+                        {foodTags.map((tag) => (
+                            <MenuItem key={tag} value={tag}>
+                                {draft.draftTags.includes(tag) ? `✓ ${tag}` : tag}
+                            </MenuItem>
+                        ))}
+                    </Select>
+                </FormControl>
             </div>
 
             {/* Picture URL */}
             <div style={{ marginBottom: "1rem" }}>
-                <label style={{ display: "block", fontWeight: "bold", marginBottom: "0.25rem" }}>Picture URL</label>
+                <label style={{ display: "block", fontWeight: "bold", marginBottom: "0.25rem" }}>
+                    Picture URL
+                </label>
                 <input
                     type="text"
-                    value={dish.pictureUrl}
-                    onChange={(e) => setDish({ ...dish, pictureUrl: e.target.value })}
+                    value={draft.draftPictureUrl ?? foundDish.pictureUrl}
+                    onChange={(e) =>
+                        setDraft({ ...draft, draftPictureUrl: e.target.value })
+                    }
                     style={{
                         width: "100%",
-                        boxSizing: "border-box",
                         padding: "0.5rem 1rem",
                         borderRadius: "9999px",
                         border: "1px solid #ccc",
-                        outline: "none",
                     }}
                 />
             </div>
 
             {/* Preview */}
-            {dish.pictureUrl && (
-                <div style={{ textAlign: "center", marginTop: "1rem" }}>
-                    <img
-                        src={dish.pictureUrl}
-                        alt={dish.name}
-                        style={{
-                            width: "100%",
-                            maxHeight: "250px",
-                            objectFit: "cover",
-                            borderRadius: "8px",
-                        }}
-                    />
-                </div>
+            {(draft.draftPictureUrl || foundDish.pictureUrl) && (
+                <img
+                    src={draft.draftPictureUrl || foundDish.pictureUrl}
+                    alt={draft.draftName || foundDish.name}
+                    style={{
+                        width: "100%",
+                        maxHeight: "250px",
+                        objectFit: "cover",
+                        borderRadius: "8px",
+                        marginTop: "1rem",
+                    }}
+                />
             )}
 
-            {/* Buttons */}
+            {/* Actions */}
             <div style={{ textAlign: "center", marginTop: "1.5rem" }}>
                 <button
                     onClick={handleSave}
                     style={{
-                        backgroundColor: "#4f46e5",
-                        color: "white",
-                        border: "none",
+                        backgroundColor: "lightblue",
                         borderRadius: "9999px",
                         padding: "0.7rem 1.5rem",
-                        cursor: "pointer",
-                        fontWeight: 500,
+                        border: "none",
                         marginRight: "1rem",
+                        cursor: "pointer",
                     }}
                 >
                     Save Changes
@@ -213,12 +260,11 @@ export default function EditDish() {
                     onClick={() => navigate(`/owner/restaurant/${id}`)}
                     style={{
                         backgroundColor: "gray",
-                        color: "white",
-                        border: "none",
                         borderRadius: "9999px",
                         padding: "0.7rem 1.5rem",
+                        border: "none",
                         cursor: "pointer",
-                        fontWeight: 500,
+                        color: "white",
                     }}
                 >
                     ← Cancel

@@ -23,7 +23,7 @@ export default function Navbar() {
         }}>
             <div
                 style={{ fontWeight: "bold", fontSize: "1.5rem" }}
-                onMouseEnter={e => e.currentTarget.style.color = "orange"}
+                onMouseEnter={e => e.currentTarget.style.color = "lightblue"}
                 onMouseLeave={e => e.currentTarget.style.color = "white"}
             >
 
@@ -33,7 +33,7 @@ export default function Navbar() {
             {isAuthenticated() && loggedInUser && (
                 <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
                     <span>{loggedInUser.name}</span> |
-                    <span style={{color:"orange"}}>{loggedInUser.roles.includes("owner") ? "Owner" : "admin"}</span>
+                    <span style={{color:"lightblue"}}>{loggedInUser.roles.includes("owner") ? "Owner" : "admin"}</span>
                     <button
                         onClick={handleLogout}
                         style={{

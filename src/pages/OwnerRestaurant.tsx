@@ -252,7 +252,7 @@ export default function OwnerRestaurant() {
 
             <div
                 style={{
-                    display: "inline-block", // prevents the card from stretching
+                    display: "inline-block",
                     backgroundColor: "black",
                     borderRadius: "15px",
                     boxShadow: "0 2px 10px rgba(0,0,0,0.1)",

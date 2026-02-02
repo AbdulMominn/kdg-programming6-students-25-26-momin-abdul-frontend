@@ -14,6 +14,7 @@ export default function CustomerPage() {
     const [cityFilter, setCityFilter] = useState<string>("");
     const [openNowFilter, setOpenNowFilter] = useState<boolean | null>(null);
 
+
     const [allCuisines, setAllCuisines] = useState<string[]>([]);
     const [allCities, setAllCities] = useState<string[]>([]);
 
