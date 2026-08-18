@@ -6,12 +6,17 @@ import {useOwnerRestaurantDishes} from "../hooks/useOwnerRestaurantDishes.ts";
 import {useRestaurantStatus} from "../hooks/useRestaurantStatus.ts";
 import DishCard from "../components/DishCard.tsx";
 import {useDishActions} from "../hooks/useDishActions.ts";
+import PriceEvolutionChart from "../components/PriceEvolutionChart.tsx";
+import {usePriceEvolution} from "../hooks/usePriceEvolution.ts";
+import {publishAllPendingDishes} from "../services/apiBackend.ts";
 
 export default function RestaurantDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { data: restaurant, isLoading: isLoadingRestaurant} = useOwnerRestaurant(id)
+    const { data: restaurant, isLoading: isLoadingRestaurant} = useOwnerRestaurant()
     const { data: dishes = [], isLoading: isLoadingRestaurantDishes} = useOwnerRestaurantDishes(id)
+    const pendingDishCount = dishes.filter((dish) => dish.hasPendingChanges).length;
+
     const {
         isOpen,
         isChecking,
@@ -20,6 +25,7 @@ export default function RestaurantDetail() {
         resetManualStatus,
     } = useRestaurantStatus(id);
     const { publish, unpublish, markOutOfStock, markBackInStock } = useDishActions(id);
+    const { data: priceEvolution = [], isLoading: isLoadingPriceEvolution } = usePriceEvolution(id);
 
 
     // manual close with alert
@@ -58,9 +64,21 @@ export default function RestaurantDetail() {
         });
     };
 
+  const handlePublishAllPending = async () => {
+    if (!id) return;
 
-    if (isLoadingRestaurant || isLoadingRestaurantDishes || isChecking) {
-        return <p>Loading...</p>;
+    try {
+      const count = await publishAllPendingDishes(id);
+
+      console.log(`${count} dishes published`);
+
+    } catch (error) {
+      console.error("Failed to publish pending dishes:", error);
+    }
+  };
+
+    if (isLoadingRestaurant || isLoadingRestaurantDishes || isChecking || isLoadingPriceEvolution) {
+      return <p>Loading...</p>;
     }
 
     if (!restaurant) return <p>Failed to load restaurant. Make one First</p>;
@@ -118,6 +136,10 @@ export default function RestaurantDetail() {
 
             </div>
 
+          <div style={{ marginTop: "2rem" }}>
+            <PriceEvolutionChart data={priceEvolution} />
+          </div>
+
             {/* Opening Hours */}
             {restaurant.openingHours && (
                 <div style={{ marginTop: "1rem" }}>
@@ -143,8 +165,8 @@ export default function RestaurantDetail() {
                                         justifyContent: "space-between",
                                         padding: "4px 8px",
                                         borderRadius: "6px",
-                                        backgroundColor: isToday ? "rgba(144,213,255,0.71)" : "transparent",
-                                        color: isToday ? "rgb(0,78,113)" : "white",
+                                        backgroundColor: isToday ? "rgb(138,184,94)" : "transparent",
+                                        color: isToday ? "rgb(45,83,9)" : "white",
                                         fontWeight: isToday ? "bold" : "normal",
                                     }}
                                 >
@@ -197,8 +219,8 @@ export default function RestaurantDetail() {
                     onClick={handleResetAutomatic}
                     disabled={resetManualStatus.isPending}
                     style={{
-                        backgroundColor: "lightblue",
-                        color: "#213547",
+                        backgroundColor: "#606060",
+                        color: "#ffffff",
                         border: "none",
                         borderRadius: "8px",
                         padding: "0.5rem 1rem",
@@ -212,6 +234,36 @@ export default function RestaurantDetail() {
             {/* Dishes */}
             <div style={{ marginTop: "2rem" }}>
                 <h2>Menu</h2>
+
+              <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "1rem",
+                  }}
+              >
+                {pendingDishCount > 0 && (
+                    <button
+                        onClick={handlePublishAllPending}
+                        style={{
+                          padding: "10px 16px",
+                          borderRadius: "8px",
+                          border: "none",
+                          backgroundColor: "#335e0a",
+                          color: "white",
+                          cursor: "pointer",
+                          fontWeight: "bold",
+                        }}
+                    >
+                      Publish Pending Changes ({pendingDishCount})
+                    </button>
+                )}
+
+              </div>
+
+
+
                 {dishes.length === 0 ? (
                     <p>No dishes yet.</p>
                 ) : (
@@ -257,8 +309,8 @@ export default function RestaurantDetail() {
                 <button
                     onClick={() => navigate(`/owner/restaurant/${id}/add-dish`)}
                     style={{
-                        backgroundColor: "lightblue",
-                        color: "#213547",
+                        backgroundColor: "#335e0a",
+                        color: "#ffffff",
                         border: "none",
                         borderRadius: "9999px",
                         padding: "0.8rem 1.5rem",

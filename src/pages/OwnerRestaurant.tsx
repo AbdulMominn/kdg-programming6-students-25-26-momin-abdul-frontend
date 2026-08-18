@@ -1,246 +1,192 @@
 import { useEffect, useState } from "react";
-import {
-    getOwnerRestaurant,
-    createRestaurant,
-    getRestaurantDishes
-} from "../services/apiBackend";
+import styles from '../styles/owner-restaurant.module.css';
 
-import { useNavigate } from "react-router-dom";
+
 import Navbar from "../components/Navbar";
+import {RestaurantForm} from "../components/CreateRestaurantForm.tsx";
+import {type DayOfWeek, useRestaurantForm} from "../hooks/useRestaurantForm.ts";
+import {useOwnerRestaurantManagement} from "../hooks/useOwnerRestaurantManagement.ts";
+import {useNavigate} from "react-router-dom";
 
-const pillInputStyle: React.CSSProperties = {
-    width: "100%",
-    marginBottom: "0.75rem",
-    padding: "0.5rem 1rem",
-    borderRadius: "9999px",
-    border: "1px solid #ccc",
-    outline: "none",
-    fontSize: "0.95rem",
-    boxSizing: "border-box",
-};
 
-const pillButtonStyle: React.CSSProperties = {
-    padding: "0.6rem 1.5rem",
-    borderRadius: "9999px",
-    border: "none",
-    backgroundColor: "#4f46e5",
-    color: "white",
-    fontWeight: 500,
-    cursor: "pointer",
-};
-
-const labelStyle: React.CSSProperties = {
-    display: "block",
-    fontWeight: "bold",
-    textAlign: "center",
-    marginBottom: "0.25rem",
-    width: "100%",
-};
-
-const formContainerStyle: React.CSSProperties = {
-    margin: "2rem auto",
-    width: "550px", // widened container
-    textAlign: "left",
-    backgroundColor: "rgba(9,9,9,0.29)",
-    padding: "2rem",
-    borderRadius: "15px",
-    boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-};
-
-const CUISINE_OPTIONS = [
-    "ITALIAN", "CHINESE", "JAPANESE", "INDIAN", "MEXICAN", "FRENCH", "THAI",
-    "MEDITERRANEAN", "AMERICAN", "KOREAN", "VIETNAMESE", "SPANISH", "GREEK", "TURKISH", "OTHER",
-];
 
 export default function OwnerRestaurant() {
-    const [restaurant, setRestaurant] = useState<any | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [setDishes] = useState<any[]>([]);
-    const [form, setForm] = useState({
-        name: "",
-        address: { street: "", city: "", postalCode: "", country: "" },
-        email: "",
-        pictureUrl: ["", ""],
-        cuisineType: "",
-        preparation_time: 0,
-        openingHours: {
-            monday: "", tuesday: "", wednesday: "", thursday: "", friday: "", saturday: "", sunday: ""
-        },
-    });
     const navigate = useNavigate();
+    const {
+        restaurant,
+        loading,
+        error,
+        createRestaurant,
+        isCreating,
+        createError,
+        refetchRestaurant,
+    } = useOwnerRestaurantManagement();
 
+    const {
+        form,
+        updateForm,
+        updateAddress,
+        updatePictureUrl,
+        updateOpeningHours,
+        getCurrentLocation,
+        setLocationFromAddress,
+        isGettingLocation,
+        resetForm,
+    } = useRestaurantForm();
+
+    const [validationError, setValidationError] = useState<string | null>(null);
+    const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+
+    // When restaurant is created successfully, show success message briefly
     useEffect(() => {
-        getOwnerRestaurant()
-            .then((r) => {
-                if (r) {
-                    setRestaurant(r);
-                    if (r.id) loadDishes(r.id);
-                } else {
-                    setRestaurant(null);
+        if (restaurant && showSuccessMessage) {
+            const timer = setTimeout(() => {
+                setShowSuccessMessage(false);
+            }, 3000); // Hide after 3 seconds
+            return () => clearTimeout(timer);
+        }
+    }, [restaurant, showSuccessMessage]);
+
+    const handleGetCurrentLocation = async () => {
+        try {
+            const location = await getCurrentLocation();
+            updateAddress('latitude', location.latitude);
+            updateAddress('longitude', location.longitude);
+            alert(`Location set: ${location.latitude.toFixed(6)}, ${location.longitude.toFixed(6)}`);
+        } catch (error: any) {
+            alert(`Error: ${error.message}`);
+        }
+    };
+
+    const handleGetLocationFromAddress = async () => {
+        try {
+            await setLocationFromAddress();
+            alert(`Location set from address: ${form.address.latitude?.toFixed(6)}, ${form.address.longitude?.toFixed(6)}`);
+        } catch (error: any) {
+            alert(`Error: ${error.message}`);
+        }
+    };
+
+    const handleSubmit = async () => {
+        // Clear previous validation error
+        setValidationError(null);
+
+        // Validate required fields
+        if (!form.name.trim()) {
+            setValidationError('Restaurant name is required');
+            return;
+        }
+        if (!form.email.trim()) {
+            setValidationError('Email is required');
+            return;
+        }
+        if (!form.address.street.trim()) {
+            setValidationError('Street address is required');
+            return;
+        }
+        if (!form.address.city.trim()) {
+            setValidationError('City is required');
+            return;
+        }
+        if (!form.address.postalCode.trim()) {
+            setValidationError('Postal code is required');
+            return;
+        }
+        if (!form.address.country.trim()) {
+            setValidationError('Country is required');
+            return;
+        }
+        if (!form.cuisineType.trim()) {
+            setValidationError('Cuisine type is required');
+            return;
+        }
+
+        // Check if latitude and longitude are set
+        if (form.address.latitude === undefined || form.address.longitude === undefined) {
+            const confirmProceed = window.confirm(
+                'Latitude and longitude are not set. Without these coordinates, customers may not be able to find your restaurant easily. Would you like to set them now?'
+            );
+            if (confirmProceed) {
+                return; // Don't submit, let user set location
+            }
+        }
+
+        try {
+            // Ensure postalCode is a number (backend expects int)
+            const postalCode = parseInt(form.address.postalCode);
+            if (isNaN(postalCode)) {
+                setValidationError('Postal code must be a valid number');
+                return;
+            }
+
+            // Log the data for debugging
+            console.log('Creating restaurant with:', form);
+
+            // Ensure preparation_time is a number and address includes lat/long
+            const restaurantData = {
+                ...form,
+                preparation_time: Number(form.preparation_time) || 0,
+                address: {
+                    street: form.address.street,
+                    city: form.address.city,
+                    postalCode: postalCode, // Convert to number
+                    country: form.address.country,
+                    latitude: form.address.latitude || 0,
+                    longitude: form.address.longitude || 0,
                 }
-            })
-            .catch((err) => {
-                console.error("No restaurant found or failed:", err);
-                setRestaurant(null);
-            })
-            .finally(() => setLoading(false));
-    }, []);
+            };
 
+            console.log('Sending restaurant data:', restaurantData);
 
-    const loadDishes = (restaurantId: string) =>
-        getRestaurantDishes(restaurantId).then(setDishes).catch(console.error);
+            await createRestaurant(restaurantData);
+            setShowSuccessMessage(true);
+            resetForm();
+            refetchRestaurant();
 
-    const handleCreateRestaurant = async () => {
-        await createRestaurant(form);
-        const res = await getOwnerRestaurant();
-        setRestaurant(res);
+        } catch (err: any) {
+            console.error('Failed to create restaurant:', err);
+            if (err.response?.data?.message) {
+                setValidationError(err.response.data.message);
+            } else if (err.message?.includes('already exists')) {
+                setValidationError('You already have a restaurant. Only one restaurant per owner is allowed.');
+                // If restaurant already exists, refetch to show it
+                refetchRestaurant();
+            } else {
+                setValidationError('Failed to create restaurant. Please try again.');
+            }
+        }
     };
 
 
     if (loading) return <p>Loading...</p>;
+    if (error) return <p>Error...</p>;
 
     // Restaurant creation form
     if (!restaurant)
         return (
-            <div style={{ textAlign: "center", marginTop: "5%" }}>
+            <div className={styles.container}>
                 <h1>Create Your Restaurant</h1>
                 <p>Fill in the details below to start</p>
+                <p style={{ fontSize: '0.9rem', color: '#666', marginBottom: '1rem' }}>
+                    Note: Latitude and longitude are required for customer location services
+                </p>
 
-                <div style={formContainerStyle}>
-                    <div style={{ marginBottom: "0.5rem" }}>
-                        <label style={labelStyle}>Restaurant Name</label>
-                        <input
-                            value={form.name}
-                            onChange={(e) => setForm({ ...form, name: e.target.value })}
-                            style={pillInputStyle}
-                        />
-                    </div>
-
-                    <div style={{ marginBottom: "0.5rem" }}>
-                        <label style={labelStyle}>Email</label>
-                        <input
-                            value={form.email}
-                            onChange={(e) => setForm({ ...form, email: e.target.value })}
-                            style={pillInputStyle}
-                        />
-                    </div>
-
-                    <div style={{ marginBottom: "0.5rem" }}>
-                        <label style={labelStyle}>Street Address</label>
-                        <input
-                            value={form.address.street}
-                            onChange={(e) =>
-                                setForm({ ...form, address: { ...form.address, street: e.target.value } })
-                            }
-                            style={pillInputStyle}
-                        />
-                    </div>
-
-                    <div style={{ display: "flex", gap: "0.5rem", marginBottom: "0.5rem", alignItems: "flex-end" }}>
-                        <div style={{ flex: 1 }}>
-                            <label style={labelStyle}>City</label>
-                            <input
-                                value={form.address.city}
-                                onChange={(e) =>
-                                    setForm({ ...form, address: { ...form.address, city: e.target.value } })
-                                }
-                                style={pillInputStyle}
-                            />
-                        </div>
-                        <div style={{ flex: 1 }}>
-                            <label style={labelStyle}>Postal Code</label>
-                            <input
-                                value={form.address.postalCode}
-                                onChange={(e) =>
-                                    setForm({ ...form, address: { ...form.address, postalCode: e.target.value } })
-                                }
-                                style={pillInputStyle}
-                            />
-                        </div>
-                    </div>
-
-                    <div style={{ marginBottom: "0.5rem" }}>
-                        <label style={labelStyle}>Country</label>
-                        <input
-                            value={form.address.country}
-                            onChange={(e) =>
-                                setForm({ ...form, address: { ...form.address, country: e.target.value } })
-                            }
-                            style={pillInputStyle}
-                        />
-                    </div>
-
-                    {form.pictureUrl.map((url, idx) => (
-                        <div style={{ marginBottom: "0.5rem" }} key={idx}>
-                            <label style={labelStyle}>Picture URL {idx + 1}</label>
-                            <input
-                                value={url}
-                                onChange={(e) => {
-                                    const newUrls = [...form.pictureUrl];
-                                    newUrls[idx] = e.target.value;
-                                    setForm({ ...form, pictureUrl: newUrls });
-                                }}
-                                style={pillInputStyle}
-                            />
-                        </div>
-                    ))}
-
-                    <div style={{
-                        display: "flex",
-                        gap: "1rem",
-                        marginBottom: "1rem",
-                        alignItems: "center",
-                    }}>
-                        <div style={{ flex: 1 }}>
-                            <label style={labelStyle}>Cuisine Type</label>
-                            <select
-                                value={form.cuisineType}
-                                onChange={(e) => setForm({ ...form, cuisineType: e.target.value })}
-                                style={pillInputStyle}
-                            >
-                                <option value="" disabled>Select Cuisine</option>
-                                {CUISINE_OPTIONS.map((c) => (
-                                    <option key={c} value={c}>{c}</option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div style={{ width: "150px" }}>
-                            <label style={labelStyle}>Preparation Time</label>
-                            <input
-                                type="number"
-                                value={form.preparation_time}
-                                onChange={(e) => setForm({ ...form, preparation_time: +e.target.value })}
-                                style={pillInputStyle}
-                            />
-                        </div>
-                    </div>
-                    <h4 style={{ textAlign: "center", marginTop: "1rem" }}>Opening Hours</h4>
-                    {Object.keys(form.openingHours).map((day) => (
-                        <div style={{ marginBottom: "0.5rem" }} key={day}>
-                            <label style={labelStyle}>
-                                {day.charAt(0).toUpperCase() + day.slice(1)}
-                            </label>
-                            <input
-                                placeholder="09:00-22:00 or Closed"
-                                value={form.openingHours[day as keyof typeof form.openingHours]}
-                                onChange={(e) =>
-                                    setForm({
-                                        ...form,
-                                        openingHours: { ...form.openingHours, [day]: e.target.value },
-                                    })
-                                }
-                                style={pillInputStyle}
-                            />
-                        </div>
-                    ))}
-
-                    <div style={{ textAlign: "center", marginTop: "1rem" }}>
-                        <button onClick={handleCreateRestaurant} style={pillButtonStyle}>
-                            Create Restaurant
-                        </button>
-                    </div>
-                </div>
+                <RestaurantForm
+                    form={form}
+                    onNameChange={(name) => updateForm({ name })}
+                    onEmailChange={(email) => updateForm({ email })}
+                    onAddressChange={updateAddress}
+                    onPictureUrlChange={updatePictureUrl}
+                    onCuisineTypeChange={(cuisineType) => updateForm({ cuisineType })}
+                    onPreparationTimeChange={(preparation_time) => updateForm({ preparation_time })}
+                    onOpeningHoursChange={(day: DayOfWeek, hours: string) => updateOpeningHours(day, hours)}
+                    onGetCurrentLocation={handleGetCurrentLocation}
+                    onGetLocationFromAddress={handleGetLocationFromAddress}
+                    isGettingLocation={isGettingLocation}
+                    onSubmit={handleSubmit}
+                    isSubmitting={isCreating}
+                    error={validationError || createError?.message}
+                />
             </div>
         );
 

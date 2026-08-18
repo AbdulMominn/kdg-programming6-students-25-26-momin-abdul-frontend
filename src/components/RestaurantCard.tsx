@@ -1,135 +1,215 @@
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
+import styles from "../styles/restaurant-card-customer.module.css";
 
 interface Restaurant {
-    id?: string;
-    name: string;
-    address?: { city?: string };
-    pictureUrl?: string[] | string;
-    cuisineType?: string;
-    preparation_time?: number;
-    isOpen?: boolean;
+  id?: string;
+  name: string;
+  address?: { city?: string, street?:string };
+  pictureUrl?: string[] | string;
+  cuisineType?: string;
+  preparation_time?: number;
+  isOpen?: boolean;
+  priceRange?: string;
 }
+const priceConfig = {
+  cheap: {
+    symbol: "€",
+    label: "Budget",
+  },
+  regular: {
+    symbol: "€€",
+    label: "Moderate",
+  },
+  expensive: {
+    symbol: "€€€",
+    label: "Expensive",
+  },
+  premium: {
+    symbol: "€€€€",
+    label: "Premium",
+  },
+};
 
-export default function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
-    const navigate = useNavigate();
+export default function RestaurantCard({
+                                         restaurant,
+                                       }: {
+  restaurant: Restaurant;
+}) {
+  const navigate = useNavigate();
 
-    const images: string[] = [];
+  const images: string[] = [];
 
-    if (Array.isArray(restaurant.pictureUrl) && restaurant.pictureUrl.length > 0) {
-        images.push(...restaurant.pictureUrl);
-    } else if (restaurant.pictureUrl && typeof restaurant.pictureUrl === "string") {
-        images.push(...restaurant.pictureUrl.split(",").map((url) => url.trim()));
-    } else {
-        images.push("https://via.placeholder.com/250x150");
-    }
-
-    const [currentIndex, setCurrentIndex] = useState(0);
-    const prevImage = () => setCurrentIndex((i) => (i === 0 ? images.length - 1 : i - 1));
-    const nextImage = () => setCurrentIndex((i) => (i === images.length - 1 ? 0 : i + 1));
-
-    return (
-        <div
-            onClick={() => navigate(`/customer/restaurant/${restaurant.id}`)}
-            style={{
-                borderRadius: "15px",
-                padding: "1rem",
-                width: "250px",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-start",
-                cursor: "pointer",
-                backgroundColor: "rgba(4,4,4,0.65)",
-                boxShadow: "0 2px 10px rgba(0,0,0,0.15)",
-                transition: "transform 0.2s, box-shadow 0.2s",
-            }}
-            onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.transform = "scale(1.05)";
-                (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 15px rgba(0,0,0,0.3)";
-            }}
-            onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.transform = "scale(1)";
-                (e.currentTarget as HTMLElement).style.boxShadow = "0 2px 10px rgba(0,0,0,0.15)";
-            }}
-        >
-            <div style={{ position: "relative", width: "100%" }}>
-                <img
-                    src={images[currentIndex]}
-                    alt={restaurant.name}
-                    style={{ width: "100%", borderRadius: "10px", objectFit: "cover", height: "150px" }}
-                />
-                {images.length > 1 && (
-                    <>
-                        <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                prevImage();
-                            }}
-                            style={{
-                                position: "absolute",
-                                top: "50%",
-                                left: "5px",
-                                transform: "translateY(-50%)",
-                                background: "rgba(0,0,0,0.60)",
-                                color: "#fff",
-                                border: "none",
-                                borderRadius: "30%",
-                                width: "28px",
-                                cursor: "pointer",
-                            }}
-                        >
-                        <strong>‹</strong>
-                        </button>
-                        <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                nextImage();
-                            }}
-                            style={{
-                                position: "absolute",
-                                top: "50%",
-                                right: "5px",
-                                transform: "translateY(-50%)",
-                                background: "rgba(0,0,0,0.60)",
-                                color: "#fff",
-                                border: "none",
-                                borderRadius: "30%",
-                                width: "28px",
-                                cursor: "pointer",
-                            }}
-                        >
-                         <strong> ›</strong>
-                        </button>
-                    </>
-                )}
-            </div>
-
-            <div style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                width:"100%"
-            }}>
-                <h3 style={{ margin: "0.5rem 0" }}>{restaurant.name}</h3>
-                <p
-                    style={{
-                        margin: "0.5rem 0",
-                        color: restaurant.isOpen ? "green" : "red",
-                        fontSize: "small",
-                        fontWeight: "bold"
-                    }}
-                >
-                    {restaurant.isOpen ? "OPEN" : "CLOSED"}
-                </p>
-            </div>
-
-            <p style={{ margin: "0.05rem 0" }}>
-                <strong>Cuisine: </strong> {restaurant.cuisineType}
-            </p>
-            <p style={{ margin: "0.05rem 0" }}>
-                <strong>Prep Time: </strong> {restaurant.preparation_time} mins
-            </p>
-            <p style={{ margin: "0.05rem 0" }}>{restaurant.address?.city}</p>
-        </div>
+  if (
+      Array.isArray(restaurant.pictureUrl) &&
+      restaurant.pictureUrl.length > 0
+  ) {
+    images.push(...restaurant.pictureUrl);
+  } else if (
+      restaurant.pictureUrl &&
+      typeof restaurant.pictureUrl === "string"
+  ) {
+    images.push(
+        ...restaurant.pictureUrl
+            .split(",")
+            .map((url) => url.trim())
+            .filter(Boolean)
     );
+  }
+
+  if (images.length === 0) {
+    images.push(
+        "https://via.placeholder.com/500x300?text=Restaurant"
+    );
+  }
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  const prevImage = (e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    setCurrentIndex((i) =>
+        i === 0 ? images.length - 1 : i - 1
+    );
+  };
+
+  const nextImage = (e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    setCurrentIndex((i) =>
+        i === images.length - 1 ? 0 : i + 1
+    );
+  };
+
+  const price = restaurant.priceRange
+      ? priceConfig[
+          restaurant.priceRange as keyof typeof priceConfig
+          ]
+      : null;
+
+  return (
+      <div
+          className={styles.restaurantCard}
+          onClick={() =>
+              navigate(`/customer/restaurant/${restaurant.id}`)
+          }
+      >
+        {/* IMAGE */}
+        <div className={styles.imageContainer}>
+          <img
+              className={styles.image}
+              src={images[currentIndex]}
+              alt={restaurant.name}
+          />
+
+          <div className={styles.imageOverlay} />
+
+          {/* STATUS */}
+          <div
+              className={`${styles.status} ${
+                  restaurant.isOpen
+                      ? styles.statusOpen
+                      : styles.statusClosed
+              }`}
+          >
+
+            {restaurant.isOpen ? "OPEN" : "CLOSED"}
+          </div>
+
+          {/* NAME */}
+          <h3 className={styles.name}>
+            {restaurant.name}
+          </h3>
+
+          {/* CAROUSEL */}
+          {images.length > 1 && (
+              <>
+                <button
+                    className={`${styles.carouselButton} ${styles.carouselPrevious}`}
+                    onClick={prevImage}
+                    aria-label="Previous image"
+                >
+                  ‹
+                </button>
+
+                <button
+                    className={`${styles.carouselButton} ${styles.carouselNext}`}
+                    onClick={nextImage}
+                    aria-label="Next image"
+                >
+                  ›
+                </button>
+
+                <div className={styles.dots}>
+                  {images.map((_, index) => (
+                      <span
+                          key={index}
+                          className={`${styles.dot} ${
+                              index === currentIndex
+                                  ? styles.dotActive
+                                  : ""
+                          }`}
+                      />
+                  ))}
+                </div>
+              </>
+          )}
+        </div>
+
+        {/* CONTENT */}
+        <div className={styles.content}>
+          {/* CUISINE */}
+          {restaurant.cuisineType && (
+              <div className={styles.cuisine}>
+                        <span className={styles.cuisineIcon}>
+                            🍽️
+                        </span>
+
+                <span>{restaurant.cuisineType}</span>
+              </div>
+          )}
+
+          {/* INFO */}
+          <div className={styles.info}>
+            {price && (
+                <div
+                    className={`${styles.price} ${
+                        styles[
+                            `price${restaurant.priceRange
+                                ?.charAt(0)
+                                .toUpperCase()}${restaurant.priceRange?.slice(
+                                1
+                            )}`
+                            ]
+                    }`}
+                    title={price.label}
+                >
+                  {price.symbol}
+                </div>
+            )}
+
+            {restaurant.preparation_time !==
+                undefined && (
+                    <div className={styles.prepTime}>
+                      <span>⏱</span>
+
+                      <span>
+                                {restaurant.preparation_time} min
+                            </span>
+                    </div>
+                )}
+          </div>
+
+          {/* LOCATION */}
+          {restaurant.address?.city && (
+              <div className={styles.location}>
+                <span>📍</span>
+                <span>
+                   {restaurant.address.street}, {restaurant.address.city}
+                </span>
+              </div>
+          )}
+        </div>
+      </div>
+  );
 }

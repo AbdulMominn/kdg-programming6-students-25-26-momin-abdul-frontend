@@ -46,13 +46,20 @@ export default function CustomerInfoForm({ register, errors, setValue }: Custome
             </div>
 
             <div className={style.field}>
-                <label>Phone</label>
+                <label>Email</label>
                 <input
-                    {...register("phone", { required: "Phone number is required" })}
-                    placeholder="+32 123 45 67"
+                    type="email"
+                    {...register("email", {
+                        required: "Email is required",
+                        pattern: {
+                            value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                            message: "Invalid email address"
+                        }
+                    })}
+                    placeholder="john.doe@email.com"
                     className={style.input}
                 />
-                {errors.phone && <span className={style.error}>{errors.phone.message}</span>}
+                {errors.email && <span className={style.error}>{errors.email.message}</span>}
             </div>
 
             <h3 className={style.subTitle}>Delivery Address</h3>

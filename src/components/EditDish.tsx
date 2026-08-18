@@ -185,7 +185,7 @@ export default function EditDish() {
                                     <Box
                                         key={tag}
                                         sx={{
-                                            backgroundColor: "lightblue",
+                                            backgroundColor: "#335e0a", color:"white",
                                             padding: "2px 8px",
                                             borderRadius: "8px",
                                             fontSize: "0.8rem",
@@ -246,7 +246,7 @@ export default function EditDish() {
                 <button
                     onClick={handleSave}
                     style={{
-                        backgroundColor: "lightblue",
+                        backgroundColor: "#335e0a",
                         borderRadius: "9999px",
                         padding: "0.7rem 1.5rem",
                         border: "none",

@@ -41,8 +41,8 @@
 .submitBtn {
     margin-top: 1.5rem;
     padding: 0.8rem;
-    background-color: lightblue;
-    color: #213547;
+    background-color: #335e0a;
+    color: #ffffff;
     border: none;
     border-radius: 8px;
     font-size: 1rem;
@@ -127,5 +127,5 @@
 .totalAmount {
     font-size: 1.2rem;
     font-weight: bold;
-    color: lightblue;
+    color: #6faa3a;
 }

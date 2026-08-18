@@ -1,12 +1,16 @@
 import {useQuery} from "@tanstack/react-query";
 import {getOwnerRestaurant} from "../services/apiBackend.ts";
+import SecurityContext from "../context/SecurityContext.ts";
+import {useContext} from "react";
 
 
-export function useOwnerRestaurant(id?: string) {
+export function useOwnerRestaurant() {
+    const { isInitialised, isAuthenticated } =
+        useContext(SecurityContext);
+
     return useQuery({
-        queryKey: ['restaurant', id],
+        queryKey: ['restaurant'],
         queryFn: () => getOwnerRestaurant(),
-        enabled: !!id,
-        refetchInterval: 5000,
+        enabled: isInitialised && isAuthenticated(),
     });
 }

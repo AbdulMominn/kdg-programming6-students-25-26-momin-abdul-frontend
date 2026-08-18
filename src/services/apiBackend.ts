@@ -19,8 +19,16 @@ export async function getOwnerRestaurant() {
 }
 
 export async function createRestaurant(data: any) {
-    const res = await axios.post(`${BACKEND_URL}/owner/restaurant/create-restaurant`, data);
-    return res.data;
+    console.log('Sending data to backend:', JSON.stringify(data, null, 2));
+    try {
+        const res = await axios.post(`${BACKEND_URL}/owner/restaurant/create-restaurant`, data);
+        console.log('Restaurant created successfully:', res.data);
+        return res.data;
+    } catch (error: any) {
+        console.error('Error creating restaurant:', error.response?.data || error.message);
+        console.error('Full error:', error);
+        throw error;
+    }
 }
 
 export async function getRestaurantDishes(restaurantId: string) {
@@ -72,3 +80,12 @@ export async function editDish(restaurantId: string, dishId: string, updatedDish
     return res.data;
 }
 
+export async function getRestaurantPriceEvolution(restaurantId: string) {
+  const res = await axios.get(`${BACKEND_URL}/api/pricing/restaurants/${restaurantId}/evolution`);
+  return res.data;
+}
+
+export async function publishAllPendingDishes(restaurantId: string) {
+  const res = await axios.post(`${BACKEND_URL}/owner/restaurant/${restaurantId}/dishes/publish-all-pending`);
+  return res.data;
+}

@@ -1,25 +1,29 @@
 import { useState } from "react";
 import {useNavigate, useParams} from "react-router-dom";
-import {useRestaurant} from "../hooks/useRestaurants.ts";
+import {useRestaurant} from "../hooks/useRestaurant.ts";
 import {useRestaurantDishes} from "../hooks/useRestaurantDishes.ts";
-import {useRestaurantOpenStatus} from "../hooks/useRestaurantOpenStatus.ts";
 import RestaurantMenu from "../components/CustomerDishCard.tsx";
 import { useBasket } from "../hooks/useBasket";
 import styles from "../styles/customer-restaurant-details.module.css";
+import {useCustomerRestaurantOpenStatus} from "../hooks/useCustomerRestaurantOpenStatus.ts";
+import PriceEvolutionChart from "../components/PriceEvolutionChart.tsx";
+import {usePriceEvolution} from "../hooks/usePriceEvolution.ts";
 
 
 export default function CustomerRestaurantDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
 
-// data from hooks ONLY
+
     const {data: restaurant, isLoading: isLoadingRestaurant, isError: isRestaurantError,} = useRestaurant(id);
 
     const {data: dishes = [], isLoading: isLoadingDishes,} = useRestaurantDishes(id);
 
-    const {data: openStatus , isLoading: isCheckingOpen,} = useRestaurantOpenStatus(id);
+    const {data: openStatus , isLoading: isCheckingOpen,} = useCustomerRestaurantOpenStatus(id);
 
     const basket = useBasket(id);
+
+  const { data: priceEvolution = [], isLoading: isLoadingPriceEvolution } = usePriceEvolution(id);
 
     const isDifferentRestaurant =
         basket.activeRestaurantId &&
@@ -69,7 +73,9 @@ export default function CustomerRestaurantDetail() {
         new Set(publishedDishes.map(d => d.dishType).filter(Boolean))
     );
     const allTags = Array.from(
-        new Set(publishedDishes.map(d => d.foodTags).filter(Boolean))
+        new Set(
+            publishedDishes.flatMap(d => Array.isArray(d.foodTags) ? d.foodTags : d.foodTags ? [d.foodTags] : [])
+        )
     ).sort();
 
     const filteredDishes = (() => {
@@ -91,7 +97,16 @@ export default function CustomerRestaurantDetail() {
 
     }
 
-    if (isLoadingRestaurant || isLoadingDishes || isCheckingOpen) {
+    const hasUnavailableItems = basket.items.some((item) => {
+      const dish = dishes.find((d) => d.id === item.dishId);
+      return (
+          !dish ||
+          dish.outOfStock === true ||
+          dish.state !== "PUBLISHED"
+      );
+    });
+
+    if (isLoadingRestaurant || isLoadingDishes || isCheckingOpen || isLoadingPriceEvolution) {
         return <p>Loading...</p>;
     }
 
@@ -173,9 +188,12 @@ export default function CustomerRestaurantDetail() {
                 </div>
             )}
 
+          <div style={{ marginTop: "2rem" }}>
+            <PriceEvolutionChart data={priceEvolution} />
+          </div>
 
 
-            {/* 3. Opening hours + Cart */}
+          {/* 3. Opening hours + Cart */}
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: "2rem", gap: "2rem", alignItems: "flex-start" }}>
                 {/* Opening hours */}
                 <div style={{
@@ -208,7 +226,9 @@ export default function CustomerRestaurantDetail() {
                 </div>
 
                 {/* Cart  */}
-                <div style={{
+              {/* Cart */}
+              <div
+                  style={{
                     flex: 1,
                     backgroundColor: "#000000",
                     padding: "1rem",
@@ -218,102 +238,203 @@ export default function CustomerRestaurantDetail() {
                     display: "flex",
                     flexDirection: "column",
                     justifyContent: "flex-start",
-                    alignItems: "stretch"
-                }}>
-                    <h3>Your Cart</h3>
-                    <div style={{ flexGrow: 1, overflowY:"auto" }}>
-                        {basket.activeRestaurantId === id || basket.isEmpty ? (
-                            basket.isEmpty ? (
-                                <p>No items added yet.</p>
-                            ) : (
-                                basket.items.map(item => (
+                    alignItems: "stretch",
+                  }}
+              >
+                <h3>Your Cart</h3>
+
+                <div style={{ flexGrow: 1, overflowY: "auto" }}>
+                  {basket.activeRestaurantId === id || basket.isEmpty ? (
+                      basket.isEmpty ? (
+                          <p>No items added yet.</p>
+                      ) : (
+                          basket.items.map((item) => {
+                            const dish = dishes.find(
+                                (d) => d.id === item.dishId
+                            );
+
+                            const isUnavailable =
+                                !dish ||
+                                dish.outOfStock === true ||
+                                dish.state !== "PUBLISHED";
+
+                            let unavailableReason = "";
+
+                            if (!dish) {
+                              unavailableReason = "Dish is no longer available";
+                            } else if (dish.outOfStock) {
+                              unavailableReason = "Out of stock";
+                            } else if (dish.state !== "PUBLISHED") {
+                              unavailableReason = "Dish is no longer available";
+                            }
+
+                            return (
+                                <div
+                                    key={item.dishId}
+                                    style={{
+                                      display: "flex",
+                                      alignItems: "center",
+                                      marginBottom: "8px",
+                                      borderBottom: "1px solid #333",
+                                      paddingBottom: "6px",
+                                      opacity: isUnavailable ? 0.7 : 1,
+                                    }}
+                                >
+                                  {/* Dish information */}
+                                  <div style={{ flex: 1 }}>
+                                    <strong>{item.name}</strong>
+
                                     <div
-                                        key={item.dishId}
                                         style={{
-                                            display: "flex",
-                                            alignItems: "center",
-                                            marginBottom: "8px",
-                                            borderBottom: "1px solid #333",
-                                            paddingBottom: "6px",
+                                          fontSize: "0.9rem",
+                                          color: "#ccc",
                                         }}
                                     >
-                                        <div style={{flex:1}}>
-                                            <strong>{item.name}</strong>
-                                            <div style={{ fontSize: "0.9rem", color: "#ccc" }}>
-                                                {(item.price * item.quantity).toFixed(2)}€
-                                            </div>
-                                        </div>
+                                      {(
+                                          item.price * item.quantity
+                                      ).toFixed(2)}
+                                      €
+                                    </div>
 
-                                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                                            <button onClick={() => basket.decreaseQuantity(item.dishId)}>-</button>
-                                            <span>{item.quantity}</span>
-                                            <button onClick={() => basket.increaseQuantity(item.dishId)}>+</button>
-                                        </div>
-
-                                        <button
-                                            onClick={() => basket.removeItem(item.dishId)}
+                                    {isUnavailable && (
+                                        <div
                                             style={{
-                                                background: "transparent",
-                                                color: "#ff5c5c",
-                                                border: "none",
-                                                cursor: "pointer",
+                                              fontSize: "0.85rem",
+                                              color: "#ff5c5c",
+                                              fontWeight: "bold",
+                                              marginTop: "2px",
                                             }}
                                         >
-                                            ✕
-                                        </button>
-                                    </div>
-                                ))
-                            )
-                        ) : (
-                            <p style={{ textAlign: "center", color: "#f8c600" }}>
-                                Cart belongs to another restaurant. <br/> Clear that first then you can add other stuff
-                            </p>
-                        )}
-                    </div>
+                                          {unavailableReason}
+                                        </div>
+                                    )}
+                                  </div>
 
+                                  {/* Quantity controls */}
+                                  <div
+                                      style={{
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: "6px",
+                                      }}
+                                  >
+                                    <button
+                                        onClick={() =>
+                                            basket.decreaseQuantity(
+                                                item.dishId
+                                            )
+                                        }
+                                    >
+                                      -
+                                    </button>
 
-                    {!basket.isEmpty && (
-                        <button
-                            onClick={basket.clearBasket}
-                            style={{
-                                marginTop: "0.5rem",
-                                background: "transparent",
-                                color: "#ff5c5c",
-                                border: "1px solid #ff5c5c",
-                                borderRadius: "6px",
-                                padding: "0.3rem",
-                                cursor: "pointer",
-                            }}
-                        >
-                            Clear Cart
-                        </button>
-                    )}
+                                    <span>{item.quantity}</span>
 
+                                    <button
+                                        disabled={isUnavailable}
+                                        onClick={() =>
+                                            basket.increaseQuantity(
+                                                item.dishId
+                                            )
+                                        }
+                                        style={{
+                                          cursor: isUnavailable
+                                              ? "not-allowed"
+                                              : "pointer",
+                                          opacity: isUnavailable ? 0.5 : 1,
+                                        }}
+                                    >
+                                      +
+                                    </button>
+                                  </div>
 
+                                  {/* Remove */}
+                                  <button
+                                      onClick={() =>
+                                          basket.removeItem(item.dishId)
+                                      }
+                                      style={{
+                                        background: "transparent",
+                                        color: "#ff5c5c",
+                                        border: "none",
+                                        cursor: "pointer",
+                                      }}
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                            );
+                          })
+                      )
+                  ) : (
+                      <p
+                          style={{
+                            textAlign: "center",
+                            color: "#f8c600",
+                          }}
+                      >
+                        Cart belongs to another restaurant.
+                        <br />
+                        Clear that first then you can add other stuff
+                      </p>
+                  )}
+                </div>
+
+                {/* Clear Cart */}
+                {!basket.isEmpty && (
                     <button
-                        disabled={basket.isEmpty || !isOpen || isDifferentRestaurant}
-                        onClick={handleCheckout}
+                        onClick={basket.clearBasket}
                         style={{
-                            width: "100%",
-                            marginTop: "0.5rem",
-                            backgroundColor:
-                                basket.isEmpty || !isOpen || isDifferentRestaurant ? "#555" : "lightblue",
-                            color: "#213547",
-                            border: "none",
-                            borderRadius: "8px",
-                            padding: "0.5rem 1rem",
-                            cursor:
-                                basket.isEmpty || !isOpen || isDifferentRestaurant
-                                    ? "not-allowed"
-                                    : "pointer",
+                          marginTop: "0.5rem",
+                          background: "transparent",
+                          color: "#ff5c5c",
+                          border: "1px solid #ff5c5c",
+                          borderRadius: "6px",
+                          padding: "0.3rem",
+                          cursor: "pointer",
                         }}
                     >
-                        Checkout ({basket.total.toFixed(2)}€)
+                      Clear Cart
                     </button>
+                )}
 
-
-
-                </div>
+                {/* Checkout */}
+                <button
+                    disabled={
+                        basket.isEmpty ||
+                        !isOpen ||
+                        isDifferentRestaurant ||
+                        hasUnavailableItems
+                    }
+                    onClick={handleCheckout}
+                    style={{
+                      width: "100%",
+                      marginTop: "0.5rem",
+                      backgroundColor:
+                          basket.isEmpty ||
+                          !isOpen ||
+                          isDifferentRestaurant ||
+                          hasUnavailableItems
+                              ? "#555"
+                              : "#335e0a",
+                      color: "#ffffff",
+                      border: "none",
+                      borderRadius: "8px",
+                      padding: "0.5rem 1rem",
+                      cursor:
+                          basket.isEmpty ||
+                          !isOpen ||
+                          isDifferentRestaurant ||
+                          hasUnavailableItems
+                              ? "not-allowed"
+                              : "pointer",
+                    }}
+                >
+                  {hasUnavailableItems
+                      ? "Remove unavailable items"
+                      : `Checkout (${basket.total.toFixed(2)}€)`}
+                </button>
+              </div>
             </div>
 
             <h1>Menu</h1>
@@ -323,7 +444,7 @@ export default function CustomerRestaurantDetail() {
                 <select
                     value={typeFilter}
                     onChange={(e) => setTypeFilter(e.target.value)}
-                    style={{ padding: "0.5rem 1rem", borderRadius: "50px", border: "1px solid #ccc", cursor: "pointer" }}
+                    style={{ padding: "0.5rem 1rem", borderRadius: "50px", border: "3px solid black", cursor: "pointer" }}
                 >
                     <option value="">All Food Types</option>
                     {allTypes.map(t => <option key={t} value={t}>{t}</option>)}
@@ -333,7 +454,7 @@ export default function CustomerRestaurantDetail() {
                 <select
                     value={tagFilter}
                     onChange={(e) => setTagFilter(e.target.value)}
-                    style={{ padding: "0.5rem 1rem", borderRadius: "50px", border: "1px solid #ccc", cursor: "pointer" }}
+                    style={{ padding: "0.5rem 1rem", borderRadius: "50px", border: "3px solid black", cursor: "pointer" }}
                 >
                     <option value="">All Food Tags</option>
                     {allTags.map(t => <option key={t} value={t}>{t}</option>)}
@@ -343,7 +464,7 @@ export default function CustomerRestaurantDetail() {
                 <select
                     value={stockFilter}
                     onChange={(e) => setStockFilter(e.target.value)}
-                    style={{ padding: "0.5rem 1rem", borderRadius: "50px", border: "1px solid #ccc", cursor: "pointer" }}
+                    style={{ padding: "0.5rem 1rem", borderRadius: "50px", border: "3px solid black", cursor: "pointer" }}
                 >
                     <option value="">All Stock</option>
                     <option value="in">In Stock</option>
@@ -354,7 +475,7 @@ export default function CustomerRestaurantDetail() {
                 <select
                     value={sortOption}
                     onChange={(e) => setSortOption(e.target.value)}
-                    style={{ padding: "0.5rem 1rem", borderRadius: "50px", border: "1px solid #ccc", cursor: "pointer" }}
+                    style={{ padding: "0.5rem 1rem", borderRadius: "50px", border: "3px solid black", cursor: "pointer" }}
                 >
                     <option value="">Sort</option>
                     <option value="price-asc">Price: Low → High</option>

@@ -5,15 +5,19 @@ import {
     resetRestaurantStatus,
     checkRestaurantOpen,
 } from "../services/apiBackend";
+import {useContext} from "react";
+import SecurityContext from "../context/SecurityContext.ts";
 
 export function useRestaurantStatus(restaurantId?: string) {
     const queryClient = useQueryClient();
+    const { isInitialised, isAuthenticated } =
+        useContext(SecurityContext);
 
     // ✅ Query: is restaurant open?
     const openStatusQuery = useQuery({
         queryKey: ["restaurant-open-status", restaurantId],
         queryFn: () => checkRestaurantOpen(restaurantId!),
-        enabled: !!restaurantId,
+        enabled: !!restaurantId && isInitialised && isAuthenticated(),
         refetchInterval: 5000,
     });
 

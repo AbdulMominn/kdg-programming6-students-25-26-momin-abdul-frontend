@@ -1,49 +1,80 @@
 // Navbar.tsx
 import { useContext } from "react";
-
 import SecurityContext from "../context/SecurityContext";
-import { keycloak } from "../context/SecurityContextProvider"; // import your keycloak instance
+import { keycloak } from "../context/SecurityContextProvider";
+import { useNavigate, useParams } from "react-router-dom";
+import { usePendingOrders, useActiveOrders } from "../hooks/useRestaurantOrders.ts";
+
+import styles from "../styles/navbar-style.module.css";
 
 export default function Navbar() {
 
     const { loggedInUser, isAuthenticated } = useContext(SecurityContext);
+    const { id } = useParams();
+    const navigate = useNavigate();
 
+    const restaurantId = id || "";
+
+    const { data: pendingOrders } = usePendingOrders(restaurantId);
+    const { data: activeOrders } = useActiveOrders(restaurantId);
 
     const handleLogout = () => {
-        keycloak.logout({ redirectUri: window.location.origin }); // logout and redirect to main page
+        keycloak.logout({ redirectUri: window.location.origin });
     };
 
     return (
-        <nav style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            padding: "1rem 2rem",
-            color: "white"
-        }}>
-            <div
-                style={{ fontWeight: "bold", fontSize: "1.5rem" }}
-                onMouseEnter={e => e.currentTarget.style.color = "lightblue"}
-                onMouseLeave={e => e.currentTarget.style.color = "white"}
-            >
+        <nav className={styles.navbar}>
 
+            {/* Logo */}
+            <div
+                onClick={() => navigate("/owner/restaurant")}
+                className={styles.logo}
+            >
                 KeepDishesGoing
             </div>
 
             {isAuthenticated() && loggedInUser && (
-                <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+                <div className={styles.rightSection}>
+
+                    {/* Owner Navigation */}
+                    {loggedInUser.roles.includes("owner") && restaurantId && (
+                        <>
+                            {/* Pending Orders */}
+                            <div
+                                className={styles.navItem}
+                                onClick={() => navigate("/owner/orders/pending")}
+                            >
+                                Pending Orders
+                                {pendingOrders && pendingOrders.length > 0 && (
+                                    <span className={styles.badgePending}>
+                                        {pendingOrders.length}
+                                    </span>
+                                )}
+                            </div>
+
+                            {/* Active Orders */}
+                            <div
+                                className={styles.navItem}
+                                onClick={() => navigate("/owner/orders/active")}
+                            >
+                                Active Orders
+                                {activeOrders && activeOrders.length > 0 && (
+                                    <span className={styles.badgeActive}>
+                                        {activeOrders.length}
+                                    </span>
+                                )}
+                            </div>
+                        </>
+                    )}
+
                     <span>{loggedInUser.name}</span> |
-                    <span style={{color:"lightblue"}}>{loggedInUser.roles.includes("owner") ? "Owner" : "admin"}</span>
+                    <span className={styles.role}>
+                        {loggedInUser.roles.includes("owner") ? "Owner" : "admin"}
+                    </span>
+
                     <button
                         onClick={handleLogout}
-                        style={{
-                            backgroundColor: "#951313",
-                            color: "white",
-                            border: "none",
-                            padding: "0.5rem 1rem",
-                            borderRadius: "6px",
-                            cursor: "pointer"
-                        }}
+                        className={styles.logoutButton}
                     >
                         Logout
                     </button>

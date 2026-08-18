@@ -1,137 +1,76 @@
-import { useEffect, useState } from "react";
-import { getAllRestaurants, checkRestaurantOpen } from "../services/customerApi";
+import { useState } from "react";
+import { useRestaurantsWithOpenStatus } from "../hooks/useRestaurantWithOpenStatus.ts";
 import RestaurantCard from "../components/RestaurantCard";
-
+import styles from "../styles/customer-restaurants.module.css";
 
 export default function CustomerPage() {
-    const [restaurants, setRestaurants] = useState<any[]>([]);
-    const [filteredRestaurants, setFilteredRestaurants] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-
-    // Filter states
-    const [cuisineFilter, setCuisineFilter] = useState<string>("");
-    const [cityFilter, setCityFilter] = useState<string>("");
+    const [cuisineFilter, setCuisineFilter] = useState("");
+    const [cityFilter, setCityFilter] = useState("");
     const [openNowFilter, setOpenNowFilter] = useState<boolean | null>(null);
+    const [priceRangeFilter, setPriceRangeFilter] = useState("");
 
+    const { restaurants, openStatuses, isLoading, isError, error } = useRestaurantsWithOpenStatus();
 
-    const [allCuisines, setAllCuisines] = useState<string[]>([]);
-    const [allCities, setAllCities] = useState<string[]>([]);
+    // Unique cuisines & cities
+    const allCuisines = Array.from(new Set(restaurants.map(r => r.cuisineType))).sort();
+    const allCities = Array.from(new Set(restaurants.map(r => r.address?.city))).sort();
 
-    useEffect(() => {
-        const loadData = async () => {
-            try {
-                setLoading(true);
-                const data = await getAllRestaurants();
-
-                // get unique cuisines and cities
-                const cuisines = Array.from(new Set(data.map((r: any) => r.cuisineType))).sort();
-                const cities = Array.from(new Set(data.map((r: any) => r.address?.city))).sort();
-                setAllCuisines(cuisines);
-                setAllCities(cities);
-
-                // if openNowFilter is applied, check which restaurants are open
-                const openStatusPromises = data.map(async (r: any) => {
-                    const open = await checkRestaurantOpen(r.id);
-                    return { ...r, isOpen: open };
-                });
-
-                const dataWithOpenStatus = await Promise.all(openStatusPromises);
-
-                setRestaurants(dataWithOpenStatus);
-                setFilteredRestaurants(dataWithOpenStatus);
-            } catch (err: any) {
-                console.error(err);
-                setError(err.message || "Failed to load restaurants");
-            } finally {
-                setLoading(false);
-            }
-        };
-        loadData();
-    }, []);
-
-    // Apply filters whenever filter state changes
-    useEffect(() => {
-        let filtered = [...restaurants];
-        if (cuisineFilter) filtered = filtered.filter(r => r.cuisineType === cuisineFilter);
-        if (cityFilter) filtered = filtered.filter(r => r.address?.city === cityFilter);
-        if (openNowFilter !== null) filtered = filtered.filter(r => r.isOpen === openNowFilter);
-
-        setFilteredRestaurants(filtered);
-    }, [cuisineFilter, cityFilter, openNowFilter, restaurants]);
-
-    if (loading) return <p>Loading restaurants...</p>;
-    if (error) return <p style={{ color: "red" }}>Error: {error}</p>;
+    if (isLoading) return <p>Loading restaurants...</p>;
+    if (isError) return <p style={{ color: "red" }}>Error: {(error as any)?.message || "Failed to load restaurants"}</p>;
 
     return (
-        <div style={{ padding: "2rem" }}>
+        <div className={styles.container}>
             <h1>All Restaurants</h1>
 
             {/* Filters */}
-            <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
-                {/* Cuisine */}
-                <select
-                    value={cuisineFilter}
-                    onChange={(e) => setCuisineFilter(e.target.value)}
-                    style={{
-                        padding: "0.5rem 1rem",
-                        borderRadius: "50px",
-                        border: "1px solid #ccc",
-                        cursor: "pointer",
-                        minWidth: "150px"
-                    }}
-                >
+            <div className={styles.filters}>
+                <select value={cuisineFilter} onChange={e => setCuisineFilter(e.target.value)} className={`${styles.select} ${styles.cuisineSelect}`}>
                     <option value="">All Cuisines</option>
-                    {allCuisines.map((cuisine) => (
-                        <option key={cuisine} value={cuisine}>{cuisine}</option>
-                    ))}
+                    {allCuisines.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
 
-                {/* City */}
-                <select
-                    value={cityFilter}
-                    onChange={(e) => setCityFilter(e.target.value)}
-                    style={{
-                        padding: "0.5rem 1rem",
-                        borderRadius: "50px",
-                        border: "1px solid #ccc",
-                        cursor: "pointer",
-                        minWidth: "120px"
-                    }}
-                >
+                <select value={cityFilter} onChange={e => setCityFilter(e.target.value)} className={styles.select}>
                     <option value="">All Cities</option>
-                    {allCities.map((city) => (
-                        <option key={city} value={city}>{city}</option>
-                    ))}
+                    {allCities.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
 
-                {/* Open Now */}
                 <select
                     value={openNowFilter === null ? "" : openNowFilter ? "true" : "false"}
-                    onChange={(e) => {
+                    onChange={e => {
                         const val = e.target.value;
-                        if (val === "") setOpenNowFilter(null);
-                        else setOpenNowFilter(val === "true");
+                        setOpenNowFilter(val === "" ? null : val === "true");
                     }}
-                    style={{
-                        padding: "0.5rem 1rem",
-                        borderRadius: "50px",
-                        border: "1px solid #ccc",
-                        cursor: "pointer",
-                        minWidth: "120px"
-                    }}
+                    className={styles.select}
                 >
                     <option value="">All Status</option>
                     <option value="true">Open Now</option>
                     <option value="false">Closed</option>
                 </select>
+
+              <select value={priceRangeFilter} onChange={e => setPriceRangeFilter(e.target.value)} className={styles.select}>
+                <option value="">All Price Ranges</option>
+                <option value="cheap">€ (Cheap &lt; €10)</option>
+                <option value="regular">€€ (Regular €11-€30)</option>
+                <option value="expensive">€€€ (Expensive €31-€60)</option>
+                <option value="premium">€€€€ (Premium &gt; €60)</option>
+              </select>
+
             </div>
 
             {/* Restaurant List */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem" }}>
-                {filteredRestaurants.map((r) => (
-                    <RestaurantCard key={r.id} restaurant={r} />
-                ))}
+            <div className={styles.restaurantList}>
+                {restaurants
+                    .filter(r => !cuisineFilter || r.cuisineType === cuisineFilter)
+                    .filter(r => !cityFilter || r.address?.city === cityFilter)
+                    .filter(r => !priceRangeFilter || r.priceRange === priceRangeFilter)
+                    .map((r, idx) => {
+                        const isOpen = openStatuses?.[idx];
+
+                        // If open status not loaded yet, skip filtering
+                        if (openNowFilter !== null && isOpen !== undefined && isOpen !== openNowFilter) return null;
+
+                        return <RestaurantCard key={r.id} restaurant={{ ...r, isOpen }} />;
+                    })}
             </div>
         </div>
     );

@@ -11,6 +11,9 @@ import AddDishForm from "./pages/AddDishForm";
 import EditDish from "./components/EditDish.tsx";
 import CustomerRestaurantDetail from "./pages/CustomerRestaurantDetail.tsx";
 import CheckoutPage from "./pages/CheckoutPage.tsx";
+import OrderTrackingPage from "./pages/OrderTrackingPage.tsx";
+import PendingOrdersPage from "./pages/PendingOrdersPage.tsx";
+import ActiveOrdersPage from "./pages/ActiveOrdersPage.tsx";
 
 const queryClient = new QueryClient()
 
@@ -26,9 +29,12 @@ function App() {
                         <Route path="/owner/restaurant" element={<RouteGuard> <OwnerRestaurant /></RouteGuard>} />
                         <Route path="/" element={<Navigate to="/publicpage"/>}/>
                         <Route path="/owner/restaurant/:id" element={<RestaurantDetail />} />
+                        <Route path="/owner/orders/pending" element={<PendingOrdersPage />} />
+                        <Route path="/owner/orders/active" element={<ActiveOrdersPage />} />
                         <Route path="/owner/restaurant/:id/add-dish" element={<AddDishForm />} />
                         <Route path="/owner/restaurant/:id/edit-dish/:dishId" element={<EditDish />} />
                         <Route path="/customer/restaurant/:id" element={<CustomerRestaurantDetail />} />
+                        <Route path="/customer/ordertracking/:orderId" element={<OrderTrackingPage />} />
                         <Route path="/customer/checkout" element={<CheckoutPage />} />
 
 

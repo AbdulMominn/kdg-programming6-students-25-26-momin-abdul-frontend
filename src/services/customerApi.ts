@@ -1,6 +1,7 @@
 // src/services/customerApi.ts
 import axios from "axios";
 
+
 const BACKEND_URL: string = import.meta.env.VITE_BACKEND_URL;
 
 // Get all restaurants (public)
@@ -22,7 +23,10 @@ export async function getRestaurantDishes(restaurantId: string) {
 }
 
 // Check if a restaurant is open (public)
-export async function checkRestaurantOpen(restaurantId: string): Promise<boolean> {
+export async function checkCustomerRestaurantOpenStatus(restaurantId: string): Promise<boolean> {
     const res = await axios.get(`${BACKEND_URL}/restaurants/${restaurantId}/check-open`);
     return res.data;
 }
+
+
+

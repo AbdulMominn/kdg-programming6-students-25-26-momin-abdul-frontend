@@ -9,8 +9,8 @@
 }
 
 .dishCard {
-    width: 350px;
-    height: 450px;
+    width: 250px;
+    height: 350px;
     border-radius: 30px;
     padding: 1rem;
     display: flex;
@@ -51,16 +51,17 @@
 }
 
 .foodTag {
-    background-color: lightblue;
-    color: #213547;
+    background-color: #335e0a;
+    color: #ffffff;
     border-radius: 20px;
     padding: 5px 10px 5px 10px ;
     display: inline-block;
+    font-size: 13px;
 }
 
 button {
-    background-color: lightblue;
-    color: #213547;
+    background-color: #335e0a;
+    color: #ffffff;
     border: none;
     border-radius: 20px;
     padding: 0.4rem 0.8rem;

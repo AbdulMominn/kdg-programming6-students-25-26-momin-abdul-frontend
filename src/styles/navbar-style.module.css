@@ -1,0 +1,77 @@
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 2rem;
+    color: white;
+}
+
+.logo {
+    font-weight: bold;
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.logo:hover {
+    color: #779f51;
+}
+
+.rightSection {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.navItem {
+    position: relative;
+    cursor: pointer;
+    font-weight: 500;
+    transition: color 0.2s ease;
+}
+
+.navItem:hover {
+    color: #779f51;
+}
+
+.badgePending {
+    position: absolute;
+    top: -15px;
+    right: -12px;
+    background-color: red;
+    color: white;
+    border-radius: 50% 50% 50% 20%;
+    padding: 2px 8px;
+    font-size: 0.7rem;
+    font-weight: bold;
+}
+
+.badgeActive {
+    position: absolute;
+    top: -15px;
+    right: -12px;
+    background-color: #C9EFADFF;
+    color: black;
+    border-radius: 50% 50% 50% 20%;
+    padding: 2px 8px;
+    font-size: 0.7rem;
+    font-weight: bold;
+}
+
+.role {
+    color: #779f51;
+}
+
+.logoutButton {
+    background-color: #951313;
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.logoutButton:hover {
+    background-color: #7d0f0f;
+}
