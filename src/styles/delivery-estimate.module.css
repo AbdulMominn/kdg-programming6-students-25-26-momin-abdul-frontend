@@ -1,0 +1,21 @@
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: default;
+}
+
+.muted {
+    background: #e0e0e0;
+    color: #666;
+}
+
+.primary {
+    border:2px solid #335e0a;
+    color: #b9d69e;
+}
+

@@ -93,6 +93,13 @@ export interface Restaurant {
     // Add other fields as needed
 }
 
+export interface DeliveryEstimate {
+  deliveryTimeMinutes: number;
+  preparationTimeMinutes: number;
+  busynessFactor: number;
+  totalEstimatedMinutes: number;
+}
+
 // Price Evolution types
 export type PriceCategory = 'CHEAP' | 'REGULAR' | 'EXPENSIVE' | 'PREMIUM';
 

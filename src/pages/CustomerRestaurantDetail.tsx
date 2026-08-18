@@ -1,4 +1,4 @@
-import { useState } from "react";
+import {useEffect, useState} from "react";
 import {useNavigate, useParams} from "react-router-dom";
 import {useRestaurant} from "../hooks/useRestaurant.ts";
 import {useRestaurantDishes} from "../hooks/useRestaurantDishes.ts";
@@ -8,12 +8,17 @@ import styles from "../styles/customer-restaurant-details.module.css";
 import {useCustomerRestaurantOpenStatus} from "../hooks/useCustomerRestaurantOpenStatus.ts";
 import PriceEvolutionChart from "../components/PriceEvolutionChart.tsx";
 import {usePriceEvolution} from "../hooks/usePriceEvolution.ts";
-
+import DeliveryEstimate from "../components/DeliveryEstimate";
+import { useGeolocation } from "../hooks/useGeolocation";
 
 export default function CustomerRestaurantDetail() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { coordinates , getLocation} = useGeolocation();
 
+  useEffect(() => {
+    getLocation();
+  }, []);
 
     const {data: restaurant, isLoading: isLoadingRestaurant, isError: isRestaurantError,} = useRestaurant(id);
 
@@ -118,39 +123,269 @@ export default function CustomerRestaurantDetail() {
     return (
 
         <div style={{ width: "100%", margin: "0 auto", padding: "2rem" }}>
-            {/* 1. Banner image */}
-            <div style={{ width: "100%", borderRadius: "10px", overflow: "hidden" }}>
-                <img
-                    src={
-                        Array.isArray(restaurant.pictureUrl) && restaurant.pictureUrl.length > 0
-                            ? restaurant.pictureUrl[0]
-                            : typeof restaurant.pictureUrl === "string"
-                                ? restaurant.pictureUrl
-                                : "https://www.pngkey.com/png/detail/360-3608307_placeholder-hotel-house.png"
-                    }
-                    alt={restaurant.name}
-                    style={{ width: "100%", height: "300px", objectFit: "cover" }}
-                />
+          {/* 1 & 2. Restaurant image + details */}
+
+          {/* Restaurant Image */}
+          <div
+              style={{
+                width: "100%",
+                height: "320px",
+                position: "relative",
+                overflow: "hidden",
+                borderRadius:"20px"
+              }}
+          >
+            <img
+                src={
+                  Array.isArray(restaurant.pictureUrl) && restaurant.pictureUrl.length > 0
+                      ? restaurant.pictureUrl[0]
+                      : typeof restaurant.pictureUrl === "string"
+                          ? restaurant.pictureUrl
+                          : "https://www.pngkey.com/png/detail/360-3608307_placeholder-hotel-house.png"
+                }
+                alt={restaurant.name}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  display: "block",
+                }}
+            />
+
+            {/* Image gradient */}
+            <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  background:
+                      "linear-gradient(to bottom, rgba(0,0,0,0.03) 30%, rgba(0,0,0,0.7) 100%)",
+                }}
+            />
+
+            {/* Open / Closed badge */}
+            <div
+                style={{
+                  position: "absolute",
+                  top: "18px",
+                  right: "18px",
+                  padding: "7px 14px",
+                  borderRadius: "20px",
+                  backgroundColor: isOpen
+                      ? "rgb(57,110,6)"
+                      : "rgba(156,19,19,0.95)",
+                  color: "#fff",
+                  fontSize: "0.8rem",
+                  fontWeight: 700,
+                  letterSpacing: "0.03em",
+                  backdropFilter: "blur(6px)",
+                }}
+            >
+              {isOpen ? "OPEN" : "CLOSED"}
             </div>
 
-            {/* 2. Restaurant basic info */}
-            <div style={{ marginTop: "1rem" }}>
-                <h1>{restaurant.name}</h1>
-                <p><strong>Contact Email:</strong> {restaurant.email}</p>
-                <p>{restaurant.address?.street}, {restaurant.address?.city}</p>
-                <p><strong>Cuisine:</strong> {restaurant.cuisineType}</p>
+            {/* Restaurant name + address over image */}
+            <div
+                style={{
+                  position: "absolute",
+                  bottom: "20px",
+                  left: "24px",
+                  right: "24px",
+                  color: "#fff",
+                }}
+            >
+              <h1
+                  style={{
+                    margin: 0,
+                    fontSize: "2rem",
+                    fontWeight: 700,
+                    letterSpacing: "-0.03em",
+                    textShadow: "0 2px 8px rgba(0,0,0,0.3)",
+                  }}
+              >
+                {restaurant.name}
+              </h1>
 
-                <div style={{
-                    padding: "6px 12px",
-                    borderRadius: "20px",
-                    display: "inline-block",
-                    backgroundColor: isOpen ? "green" : "red",
-                    color: "white",
-                    marginTop: "8px"
-                }}>
-                    {isOpen ? "OPEN" : "CLOSED"}
+              <p
+                  style={{
+                    margin: "6px 0 0",
+                    fontSize: "0.95rem",
+                    opacity: 0.92,
+                    textShadow: "0 1px 5px rgba(0,0,0,0.3)",
+                  }}
+              >
+                {restaurant.address?.street}, {restaurant.address?.city}
+              </p>
+            </div>
+          </div>
+
+          {/*Details*/}
+          <div
+              style={{
+                width: "100%",
+                borderRadius:"20px",
+                overflow: "hidden",
+              }}
+          >
+
+            {/* Restaurant Details */}
+            <div
+                style={{
+                  paddingTop:"1rem"
+                }}
+            >
+              {/* Delivery Estimate */}
+              <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "1rem",
+                    padding: "15px 17px",
+                    marginBottom: "22px",
+                    borderRadius: "14px",
+                    backgroundColor: "#000000",
+
+                  }}
+              >
+                <div>
+                  <div
+                      style={{
+                        fontSize: "0.72rem",
+                        fontWeight: 700,
+                        color: "#b9d69e",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.06em",
+                        marginBottom: "4px",
+                      }}
+                  >
+                    Delivery
+                  </div>
+
+                  <div
+                      style={{
+                        fontSize: "0.98rem",
+                        fontWeight: 600,
+                      }}
+                  >
+                    Estimated delivery time
+                  </div>
                 </div>
+
+                <DeliveryEstimate
+                    restaurantId={restaurant.id}
+                    latitude={coordinates?.latitude}
+                    longitude={coordinates?.longitude}
+                />
+              </div>
+
+              {/* Restaurant information */}
+              <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(3, 1fr)",
+                    gap: "1px",
+                    backgroundColor: "#b9d69e",
+                    borderRadius: "14px",
+                    overflow:"hidden"
+
+                  }}
+              >
+                {/* Cuisine */}
+                <div
+                    style={{
+                      padding: "16px",
+                      backgroundColor: "#000000",
+                    }}
+                >
+                  <div
+                      style={{
+                        fontSize: "0.7rem",
+                        color: "#b9d69e",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.06em",
+                        marginBottom: "5px",
+                      }}
+                  >
+                    Cuisine
+                  </div>
+
+                  <div
+                      style={{
+                        fontSize: "0.95rem",
+                        fontWeight: 600,
+                      }}
+                  >
+                    {restaurant.cuisineType}
+                  </div>
+                </div>
+
+                {/* Location */}
+                <div
+                    style={{
+                      padding: "16px",
+                      backgroundColor: "#000000",
+                    }}
+                >
+                  <div
+                      style={{
+                        fontSize: "0.7rem",
+                        color: "#b9d69e",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.06em",
+                        marginBottom: "5px",
+                      }}
+                  >
+                    Location
+                  </div>
+
+                  <div
+                      style={{
+                        fontSize: "0.95rem",
+                        fontWeight: 600,
+                      }}
+                  >
+                    {restaurant.address?.city}
+                  </div>
+                </div>
+
+                {/* Contact */}
+                <div
+                    style={{
+                      padding: "16px",
+                      backgroundColor: "#000000",
+                      minWidth: 0,
+                    }}
+                >
+                  <div
+                      style={{
+                        fontSize: "0.7rem",
+                        color: "#b9d69e",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.06em",
+                        marginBottom: "5px",
+                      }}
+                  >
+                    Contact
+                  </div>
+
+                  <div
+                      style={{
+                        fontSize: "0.9rem",
+                        fontWeight: 500,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                  >
+                    {restaurant.email}
+                  </div>
+                </div>
+              </div>
             </div>
+          </div>
 
             {isDifferentRestaurant && (
                 <div
@@ -187,6 +422,7 @@ export default function CustomerRestaurantDetail() {
                     It will open again according to its schedule.
                 </div>
             )}
+
 
           <div style={{ marginTop: "2rem" }}>
             <PriceEvolutionChart data={priceEvolution} />
@@ -225,7 +461,6 @@ export default function CustomerRestaurantDetail() {
                     </div>
                 </div>
 
-                {/* Cart  */}
               {/* Cart */}
               <div
                   style={{

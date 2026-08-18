@@ -28,5 +28,12 @@ export async function checkCustomerRestaurantOpenStatus(restaurantId: string): P
     return res.data;
 }
 
+export async function getDeliveryEstimate(restaurantId: string, latitude: number, longitude: number) {
+  const res = await axios.get(`${BACKEND_URL}/restaurants/${restaurantId}/delivery-estimate`, {
+    params: { latitude, longitude }
+  });
+  return res.data;
+}
+
 
 

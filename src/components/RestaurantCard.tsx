@@ -1,6 +1,11 @@
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import {useEffect, useState} from "react";
 import styles from "../styles/restaurant-card-customer.module.css";
+import DeliveryEstimate from "./DeliveryEstimate";
+import { useGeolocation } from "../hooks/useGeolocation";
+
+
+
 
 interface Restaurant {
   id?: string;
@@ -37,6 +42,12 @@ export default function RestaurantCard({
   restaurant: Restaurant;
 }) {
   const navigate = useNavigate();
+  const { coordinates, getLocation } = useGeolocation();
+
+  // get location
+  useEffect(() => {
+    getLocation();
+  }, []);
 
   const images: string[] = [];
 
@@ -198,6 +209,12 @@ export default function RestaurantCard({
                             </span>
                     </div>
                 )}
+
+            <DeliveryEstimate
+                restaurantId={restaurant.id}
+                latitude={coordinates?.latitude}
+                longitude={coordinates?.longitude}
+            />
           </div>
 
           {/* LOCATION */}
