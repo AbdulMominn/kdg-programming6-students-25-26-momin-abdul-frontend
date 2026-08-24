@@ -3,14 +3,15 @@
 ## Challenges & Accomplishments
 
 Challenge
-- The Lack of time was the biggest factor, these kind of projects take more than 2 month to make but we got 1 month 
+- The Lack of time was the biggest factor, these kind of projects take more than 2 month to make, but we got 1 month 
 for the whole project and had to learn things from the beginning like React, typescript and other new things. I worked day and 
-night for this but still couldn't complete it.
+night for this but still couldn't complete it. In my second attempt i managed to complete it and produce a good quality code and creative UX/UI.
 
   
 Accomplishment
 - I am proud of how i debugged and managed to do this project more than half and with good
 UI/Ux along with the quality. 
+- I completed this project in my second attempt and produced a good quality code with good UI/UX while taking as little help from Ai as possible. 
 
 ---
 
@@ -40,6 +41,15 @@ Example:
 - [x] AutoUpdates the status of the restaurant when closed
 - [x] customers can order without signing up or signing in.
 - [x] Each Owner can manage exactly one restaurant
+- [x] Adding items to cart and giving a subtotal
+- [x] Track order progress as status changes
+- [x] provide details at checkout
+- [x] checkout to be blocked if any dish in my cart is unPublished/outOfStock
+- [x] payment procedure
+- [x] Confirmation Link to track the order
+- [x] Publish messages for delivery service when the order is accepted and when it is ready for pickup
+- [x] delivery service messages for picked up, delivered, and courier locations to update orders
+- [x] adjusting price ranges criteria and graphical representation
 
 ---
 
@@ -48,16 +58,7 @@ Example:
 List features that are planned, in progress, or not yet implemented.
 
 Example:
-- [ ] Adding items to cart and giving a subtotal
-- [ ] Track order progress as status changes
-- [ ] provide details at checkout
-- [ ] checkout to be blocked if any dish in my cart is unPublished/outOfStock
-- [ ] payment procedure 
-- [ ] Confirmation to track the order 
-- [ ] Publish messages for delivery service when the order is accepted and when it is ready for pickup
-- [ ] delivery service messages for picked up, delivered, and courier locations to update orders
-- [ ] adjusting price ranges criteria and graphical representation 
-
+- Schedule publishes and unpublishes to go live together at a chosen time
 
 
 ## UserNames & Passwords 
